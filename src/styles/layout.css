@@ -59,6 +59,8 @@
 /* the one footer */
 /* 7 Nov 2026 (James): the footer is white on black, like the header: it closes every page the way the header opens it */
 .site-footer{background:var(--navy);padding-block:var(--section) var(--section-compact);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut-on-dark)}
+/* a page that ends on a dark section keeps a strip of page between it and the dark footer, so the two never run together */
+main:has(> section:last-child:is(.band.dark,.phero,.hero)) + .site-footer{margin-top:var(--section-compact)}
 .foot-grid{row-gap:var(--sp-6)}
 .foot-grid>div{grid-column:span 2}
 .foot-grid h4{font-size:var(--fs-xs);line-height:var(--lh-xs);letter-spacing:1.2px;text-transform:uppercase;color:var(--white);margin-bottom:var(--sp-3)}

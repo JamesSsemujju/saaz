@@ -95,6 +95,15 @@ with sync_playwright() as p:
         go(pg, h); b = pg.evaluate(BOXY)
         if b: found[h] = b
     check("public pages: no link is drawn as a box", not found, found)
+    # The dark footer needs a light section above it, or the two run together (7 Nov 2026: How it works ended on a dark band)
+    LAST = "() => { const f = document.querySelector('.site-footer'); let n = f && f.previousElementSibling; while (n && !n.offsetHeight) n = n.previousElementSibling;"\
+           " const sec = n && (n.matches('section') ? n : [...n.querySelectorAll('section')].pop()); return sec ? [getComputedStyle(sec).backgroundColor, getComputedStyle(f).backgroundColor] : null; }"
+    joined = []
+    for d in ("home", "how-it-works", "about", "help", "safety", "privacy", "sell", "cars", "partners", "import", "finance", "history", "garages", "inspections"):
+        pg.goto(SITE + d + "/"); pg.wait_for_timeout(300); r = pg.evaluate(LAST)
+        gap = pg.evaluate("() => { const f = document.querySelector('.site-footer'), m = f && f.previousElementSibling; return m ? f.getBoundingClientRect().top - m.getBoundingClientRect().bottom : 0; }")
+        if r and r[0] == r[1] and gap < 16: joined.append(d)
+    check("no page ends on a dark section that runs into the dark footer", not joined, joined)
 
     # Admin
     a = page(); go(a, "#/signin"); a.check("input[name=as][value=buyer]"); a.fill("input[name=email]", "ladmin@saaz.test"); a.fill("input[name=password]", "demo1234"); a.click("form button"); a.wait_for_timeout(1500)

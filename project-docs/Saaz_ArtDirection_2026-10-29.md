@@ -61,3 +61,4 @@ Links read as part of the type, not as little buttons. One file: `src/styles/lin
 - On/Off switches (BA-0017, rebuilt 7 Nov 2026): one switch beside the page heading (Promotions; Admin, System, Build Assistant). It shows On or Off in words; pressing it asks first, says what changes, and takes the reason for the history.
 - Footer (7 Nov 2026, James): white on black, the same navy as the header. Headings white, links muted and brightening to white, no lines.
 - Explore cars (7 Nov 2026, home page): every body type (Saaz's own line drawings) and the makes, on one page. Brand logos are not used: they belong to the car makers. None on sale: faded, not a link.
+- A page that ends on a dark section (a dark band or the page hero) keeps a strip of white before the dark footer; How it works' Partner garages band is now white (7 Nov 2026).
