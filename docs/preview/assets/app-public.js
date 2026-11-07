@@ -200,9 +200,73 @@
     var asAdmin = S.inAdmin();
     return (asAdmin ? S.rpc("admin_listings", { p_status: "" }) : S.browseData()).then(function (rows) {
       var pg = S.listingsPage(rows || [], q, asAdmin ? { admin: true, cardOpts: S.adminCardOpts } : null);
-      v.innerHTML = (asAdmin ? ADMIN_NOTE : "") + pg.html; pg.wire();
+      v.innerHTML = (asAdmin ? ADMIN_NOTE : "") + (asAdmin ? pg.html : pg.html.replace("<form id='flt'", askHtml() + "<form id='flt'")); pg.wire();
+      if (!asAdmin) wireAsk(q.get("ask") === "1");
     });
   });
+
+  // ---------- Ask Saaz (part 28, BA-0020, 7 Nov 2026) ----------
+  // The buyer writes (or speaks, with the phone keyboard's microphone) what they want. The Edge Function ask-saaz has a
+  // Claude model turn it into filters; the database finds the cars. Follow-ups refine the last search. Nothing matches:
+  // cars like it, said plainly. Still not right: ask Saaz to import it. The conversation lasts while the page is open.
+  var ask = { turns: [], history: [], filters: null, busy: false };
+  function askHtml() {
+    return "<section class='ask' data-ref='ask-saaz' aria-label='Ask Saaz'><form id='askf' class='askbar'><label for='askq' class='sr'>Describe the car you want</label>" +
+      "<input id='askq' name='q' maxlength='500' autocomplete='off' enterkeyhint='search' placeholder='Describe the car you want' aria-describedby='askhint'>" +
+      "<button class='btn'>Ask</button></form><p class='note' id='askhint'>Ask Saaz in your own words, for example: family SUV under 60m, automatic. On a phone you can speak it with the keyboard's microphone.</p><div id='askthread' class='askthread' aria-live='polite'>" + ask.turns.map(turnHtml).join("") + "</div></section>";
+  }
+  function money(n) { return "UGX " + (n >= 1e6 ? (Math.round(n / 1e5) / 10) + "m" : Number(n).toLocaleString("en-US")); }
+  function turnHtml(t, i) {
+    var out = "<div class='askturn' data-i='" + i + "'><p class='ask-you'>" + esc(t.you) + "</p>";
+    if (t.wait) return out + "<p class='ask-wait'>Looking<span>.</span><span>.</span><span>.</span></p></div>";
+    var r = t.res || {};
+    if (r.error) return out + "<p class='ask-say'>" + esc(r.error) + "</p></div>";
+    if (r.configured === false || r.off) return out + "<p class='ask-say'>Ask Saaz isn't switched on yet. Use the filters below.</p></div>";
+    out += "<p class='ask-say'>" + esc(r.reply || "") + "</p>" + (r.understood && r.understood.length ? "<p class='ask-tags'>" + r.understood.map(esc).join(" · ") + "</p>" : "");
+    var cars = r.cars || [], shown = t.more ? cars : cars.slice(0, 6);
+    if (!cars.length) out += "<p class='ask-say'><b>Nothing like it is on Saaz yet.</b></p>";
+    else {
+      out += "<p class='ask-count'>" + (r.similar ? "Nothing on Saaz matches exactly. " + r.total + " similar car" + (r.total === 1 ? "" : "s") + ":" : r.total + " car" + (r.total === 1 ? "" : "s") + " match" + (r.total === 1 ? "es" : "") + ":") + "</p>" +
+        "<div class='cars'>" + shown.map(function (l) { return card(l); }).join("") + "</div>" +
+        (cars.length > shown.length ? "<button type='button' class='btn text' data-more='" + i + "'>Show " + (cars.length - shown.length) + " more</button>" : "") +
+        (r.total > cars.length ? "<p class='note'>Showing the first " + cars.length + ". Say more to narrow it down.</p>" : "");
+    }
+    if (r.similar || !cars.length) out += t.imported ? "<p class='ask-say'>Saaz has your import request and will call you.</p>"
+      : "<p class='ask-import'>Not what you want? " + (S.signedIn() ? "<button type='button' class='btn text' data-import='" + i + "'>Ask Saaz to import it</button>"
+        : "<a class='btn text' href='#/signin' data-after>Sign in to ask Saaz to import it</a>") + "</p>";
+    return out + "</div>";
+  }
+  function drawAsk() { var th = S.$("#askthread"); if (th) th.innerHTML = ask.turns.map(turnHtml).join(""); }
+  function askCall(msg) {
+    return S.db.functions.invoke("ask-saaz", { body: { message: msg, history: ask.history.slice(-6), filters: ask.filters } }).then(function (r) {
+      if (!r.error) return r.data;
+      var ctx = r.error.context;
+      return (ctx && ctx.json ? ctx.json().catch(function () { return {}; }) : Promise.resolve({})).then(function (b) { return { error: (b && b.error) || "Ask Saaz couldn't answer just now. Use the filters below." }; });
+    }, function () { return { error: "Couldn't reach Saaz. Check your connection and try again." }; });
+  }
+  function wireAsk(focus) {
+    var f = S.$("#askf"); if (!f) return;
+    if (focus) S.$("#askq").focus();
+    f.onsubmit = function (e) {
+      e.preventDefault(); var msg = S.$("#askq").value.trim(); if (msg.length < 2 || ask.busy) return;
+      ask.busy = true; var t = { you: msg, wait: true }; ask.turns.push(t); S.$("#askq").value = ""; drawAsk();
+      askCall(msg).then(function (res) {
+        t.wait = false; t.res = res; ask.busy = false;
+        if (res && res.reply != null) { ask.history.push({ role: "user", text: msg }, { role: "assistant", text: res.reply }); ask.filters = res.filters || null; }
+        drawAsk();
+        var last = S.$("#askthread .askturn:last-child"); if (last && last.scrollIntoView) last.scrollIntoView({ block: "nearest" });
+      });
+    };
+    S.$("#askthread").onclick = function (e) {
+      var b = e.target.closest("[data-more],[data-import]"); if (!b) return;
+      if (b.dataset.more) { ask.turns[+b.dataset.more].more = true; drawAsk(); return; }
+      var t = ask.turns[+b.dataset.import];
+      var wanted = ask.turns.filter(function (x) { return x.res && !x.res.error; }).map(function (x) { return x.you; }).join(". ");
+      S.act(b, function () { return S.rpc("request_import", { p: { wanted: wanted, filters: (t.res && t.res.filters) || {} } }); }, "Sent. Saaz will call you about importing it.")
+        .then(function (id) { if (id) { t.imported = true; drawAsk(); } });
+    };
+  }
+  S.askState = ask;   // for tests
 
   // 29 Oct 2026: quick searches under the home search. Each is a shortcut into the same filters, built from the cars there are:
   // the two most common bodies, then two price ceilings (UGX 40m and 80m, chosen by Saaz, edit here) shown only if they narrow the list.
@@ -217,8 +281,41 @@
       var c = rows.filter(function (l) { return l.price <= m; }).length;
       if (c && c < rows.length) out.push("<a class='btn text' href='#/browse?max=" + m + "'>Under UGX " + (m / 1000000) + "m</a>");
     });
-    return out.length ? "<nav class='quick' data-ref='quick-search' aria-label='Quick search'><span>Quick search</span>" + out.join("") + "</nav>" : "";
+    out.push("<a class='btn text' href='#/browse?ask=1'>Describe it to Ask Saaz</a>");   // part 28
+    return "<nav class='quick' data-ref='quick-search' aria-label='Quick search'><span>Quick search</span>" + out.join("") + "</nav>";
   }
+  // ---------- Explore cars (7 Nov 2026): every body type and every make on one page, so a buyer sees theirs at once ----------
+  // Body types are Saaz's own line drawings (the eight types on the listing form). Makes are written out in words: brand logos
+  // belong to the car makers and are not used. A make or type with no car on sale today is shown faded and isn't a link.
+  var BODY_ICON = {
+    "SUV": "M4 21h3a3 3 0 006 0h20a3 3 0 006 0h3v-6l-4-2-5-6H14l-6 5-4 1z",
+    "Saloon": "M3 21h4a3 3 0 006 0h20a3 3 0 006 0h4v-4l-6-3-6-5H17l-7 5-7 1z",
+    "Hatchback": "M5 21h3a3 3 0 006 0h18a3 3 0 006 0h3v-5l-3-3-4-5H16l-7 5-4 1z",
+    "Station wagon": "M3 21h4a3 3 0 006 0h20a3 3 0 006 0h4v-6l-3-1-3-6H16l-7 5-6 1z",
+    "Pickup": "M3 21h4a3 3 0 006 0h20a3 3 0 006 0h4v-7H26V8H16l-6 6H3z",
+    "Van": "M4 21h3a3 3 0 006 0h20a3 3 0 006 0h4V7H12l-6 6-2 2z",
+    "Minibus": "M3 21h4a3 3 0 006 0h20a3 3 0 006 0h4V6H10L4 12l-1 2z",
+    "Coupe": "M3 21h4a3 3 0 006 0h20a3 3 0 006 0h4v-4l-5-2-7-5H19l-8 5-8 1z"
+  };
+  // Makes common in Uganda (assumption, edit here): shown even before a car of that make is listed
+  var COMMON_MAKES = ["Toyota", "Nissan", "Subaru", "Mitsubishi", "Mazda", "Honda", "Isuzu", "Suzuki", "Mercedes-Benz", "BMW", "Volkswagen", "Land Rover", "Lexus", "Hyundai", "Kia", "Ford"];
+  function exploreHtml(rows) {
+    var nb = {}, nm = {};
+    rows.forEach(function (l) { if (l.body) nb[l.body] = (nb[l.body] || 0) + 1; if (l.make) nm[l.make] = (nm[l.make] || 0) + 1; });
+    var makes = COMMON_MAKES.concat(Object.keys(nm).filter(function (m) { return COMMON_MAKES.indexOf(m) < 0; })).sort(function (a, b) { return a < b ? -1 : 1; });
+    function item(href, n, inner, cls) {
+      return n ? "<a class='" + cls + "' href='" + href + "'>" + inner + "<small>" + n + "</small></a>" : "<span class='" + cls + " none'>" + inner + "</span>";
+    }
+    return "<section class='band white explore' data-ref='explore'><div class='wrap'><div class='sechead'><h2>Explore cars</h2></div>" +
+      "<h3>By body</h3><div class='bodies' data-ref='browse-by-body'>" + Object.keys(BODY_ICON).map(function (b) {
+        return item("#/browse?body=" + encodeURIComponent(b), nb[b], "<svg viewBox='0 0 46 26' aria-hidden='true'><path d='" + BODY_ICON[b] + "'/></svg><span>" + esc(b) + "</span>", "body-type");
+      }).join("") + "</div>" +
+      "<h3>By make</h3><div class='makes' data-ref='browse-by-make'>" + makes.map(function (m) {
+        return item("#/browse?make=" + encodeURIComponent(m), nm[m], "<span>" + esc(m) + "</span>", "make");
+      }).join("") + "</div>" +
+      "<p class='note'>Faded: none on sale right now. <a href='#/browse?ask=1'>Ask Saaz</a> and Saaz can import it.</p></div></section>";
+  }
+
   // Home: headline, search under it, the latest cars, one trust section. The footer follows on every page.
   S.homePage = function (v) {
     v.className = "home";
@@ -237,7 +334,7 @@
         "<section class='band white' data-ref='latest-cars'><div class='wrap'><div class='sechead'><h2>" + (mixed ? "Latest cars" : "Latest inspected") + "</h2>" + (rows.length ? "<a class='btn text' href='#/browse'>See all " + rows.length + " car" + (rows.length === 1 ? "" : "s") + "</a>" : "") + "</div>" +
         (rows.length ? "<div class='cars' data-rows='2'>" + rows.slice(0, 10).map(function (l) { return card(l, asAdmin ? S.adminCardOpts(l) : null); }).join("") + "</div>"
           : "<div class='empty' data-ref='no-cars'><b>No cars listed yet</b><span>Cars appear here once they pass a Saaz inspection. <a class='btn text' href='#/sell'>Sell your car on Saaz</a></span></div>") +
-        "</div></section>" +
+        "</div></section>" + (asAdmin ? "" : exploreHtml(rows)) +
         "<section class='band white story' data-ref='trust-section'><div class='wrap'><figure class='story-pic'><img src='" + S.site + "assets/img/inspections-640.webp' srcset='" + S.site + "assets/img/inspections-640.webp 640w, " + S.site + "assets/img/inspections-1280.webp 1280w' sizes='(min-width: 1024px) 100vw, 100vw' width='1280' height='960' alt='An engine bay opened for a Saaz inspection'></figure><div>" +
           "<h2>" + (mixed ? "Every Saaz inspection opens the car <i>up</i>." : "Every car is opened up <i>before</i> it is listed.") + "</h2><ol class='steps one'>" +
           "<li><span class='n'>1</span><b>Inspected in person</b><span>A certified garage checks the car inside Saaz: 12 checks, the body panels and the odometer.</span></li>" +

@@ -71,6 +71,10 @@ with sync_playwright() as p:
 
     dark = pg.evaluate("() => [getComputedStyle(document.querySelector('.site-footer')).backgroundColor, getComputedStyle(document.querySelector('.apphead')).backgroundColor, getComputedStyle(document.querySelector('.foot-grid h4')).color]")
     check("footer (7 Nov 2026): white on black, the same dark as the header", dark[0] == dark[1] and dark[2] == "rgb(255, 255, 255)", dark)
+    ex = pg.evaluate("() => ({ bodies: document.querySelectorAll('[data-ref=browse-by-body] > *').length, suv: (document.querySelector('[data-ref=browse-by-body] a[href*=SUV]') || {}).textContent,"
+                     " faded: [...document.querySelectorAll('[data-ref=explore] .none')].every(e => e.tagName === 'SPAN'), toyota: (document.querySelector('[data-ref=browse-by-make] a[href*=Toyota]') || {}).textContent,"
+                     " logos: document.querySelectorAll('[data-ref=browse-by-make] img, [data-ref=browse-by-make] svg').length })")
+    check("Explore cars: 8 body types and the makes on one page; empty ones faded, not links; no brand logos", ex["bodies"] == 8 and ex["suv"] == "SUV3" and ex["faded"] and ex["toyota"] == "Toyota3" and ex["logos"] == 0, ex)
     # keyboard
     go(pg, "#/browse"); pg.keyboard.press("Tab")
     for _ in range(40):

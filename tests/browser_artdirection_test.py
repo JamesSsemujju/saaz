@@ -53,7 +53,7 @@ with sync_playwright() as p:
 
     # quick searches: built from the cars there are
     q = pg.evaluate("() => [...document.querySelectorAll('[data-ref=quick-search] a')].map(a => [a.innerText.trim(), a.getAttribute('href')])")
-    check("quick search: the two commonest bodies, then the price ceilings that narrow the list", [x[0] for x in q] == ["SUV", "Saloon", "Under UGX 40m", "Under UGX 80m"], q)
+    check("quick search: the two commonest bodies, then the price ceilings that narrow the list, then Ask Saaz (part 28)", [x[0] for x in q] == ["SUV", "Saloon", "Under UGX 40m", "Under UGX 80m", "Describe it to Ask Saaz"], q)
     pg.click("[data-ref=quick-search] a:has-text('SUV')"); pg.wait_for_timeout(1500)
     check("quick search: SUV opens the results with that filter (3 cars)", "body=SUV" in pg.url and "3 cars" in pg.locator(".count").inner_text(), [pg.url, pg.locator(".count").inner_text()])
     go(pg, "#/"); pg.click("[data-ref=quick-search] a:has-text('Under UGX 40m')"); pg.wait_for_timeout(1500)

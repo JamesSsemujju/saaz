@@ -29,6 +29,9 @@ Header in the HTML, no footer jump, Back keeps your place, area code loaded when
 ## Open marketplace and Build Assistant for staff (6 Nov 2026; not live yet)
 Parts 26 and 27, see `project-docs/Saaz_OpenMarketplace_2026-11-06.md`. Part 26: cars can go live marked Not inspected once Saaz approves them; buyers can ask for a Saaz inspection; reports stay on the car, pass or fail. Switch: Admin, Settings, `open_market` (off when run). Part 27: the whole Saaz team uses the Build Assistant; staff requests wait for an admin's approval.
 
+## Ask Saaz (7 Nov 2026; not live yet)
+Part 28 and the Edge Function ask-saaz: buyers describe the car they want in their own words; a Claude model turns it into filters; the database finds the cars; nothing exact gives similar cars; then "Ask Saaz to import it". See `project-docs/Saaz_AskSaaz_2026-11-07.md`.
+
 ## Structure
 ```
 build.py                 builds src/ into docs/, then checks every internal link

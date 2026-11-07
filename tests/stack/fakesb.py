@@ -62,6 +62,8 @@ class H(BaseHTTPRequestHandler):
             return self.storage(method, p)
         if p.startswith("/rest/v1/"):
             return self.rest(method, p)
+        if p.startswith("/functions/v1/ask-saaz"):   # the Ask Saaz Edge Function, run by tests in Deno on port 8000
+            return self.fn(method)
         self.send(404, {"message": "not found"})
     def auth(self, method, p):
         data = json.loads(self.body() or b"{}") if method in ("POST", "PUT") else {}
@@ -150,6 +152,14 @@ class H(BaseHTTPRequestHandler):
             bucket, name = key.split("/", 1); db("insert into storage.objects (bucket_id, name) values (%s, %s)", (bucket, name))
             return self.send(200, {"Key": key, "Id": str(uuid.uuid4())})
         self.send(404, {"message": "not found"})
+    def fn(self, method):
+        req = urllib.request.Request("http://127.0.0.1:8000/", data=self.body() if method != "GET" else None, method=method,
+                                     headers={"Content-Type": "application/json", "X-Forwarded-For": self.headers.get("X-Forwarded-For", "127.0.0.1")})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r: code, data = r.status, r.read()
+        except urllib.error.HTTPError as e: code, data = e.code, e.read()
+        except Exception: code, data = 503, json.dumps({"error": "Ask Saaz isn't running here."}).encode()
+        self.send(code, data)
     def rest(self, method, p):
         auth = self.headers.get("Authorization", "")
         if not auth or auth == "Bearer " + "LOCALANON": auth = "Bearer " + anon()

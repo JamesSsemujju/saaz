@@ -112,7 +112,7 @@
     return p;
   };
   var READS = { browse_listings: 1, listing_stats: 1, my_roles: 1, whats_selling: 1, review_document: 1, verify_review: 1, lookup_inspection: 1,
-    model_sales_public: 1, record_view: 1, tick: 1, build_status: 1, promotion_public: 1, my_notify_prefs: 1, car_history: 1 };
+    model_sales_public: 1, record_view: 1, tick: 1, build_status: 1, promotion_public: 1, my_notify_prefs: 1, car_history: 1, search_cars: 1, search_catalog: 1 };
   S.rpc = function (fn, args) {
     return S.db.rpc(fn, args || {}).then(function (r) {
       if (r.error) throw r.error;

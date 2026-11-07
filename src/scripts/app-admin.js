@@ -7,7 +7,7 @@
     ["Vehicles and listings", [["cars", "Cars"], ["saaz", "Saaz cars"], ["vehicles", "Vehicle records"], ["selling", "What's selling"]]],
     ["Inspections and garage line", [["conversations", "Garage line"], ["reviews", "Car inspection reports"]]],
     ["Garages and partners", [["garages", "Garages"]]],
-    ["Customers and deals", [["users", "Users"], ["deals", "Deals"]]],
+    ["Customers and deals", [["users", "Users"], ["deals", "Deals"], ["imports", "Import requests"]]],
     ["Communications", [["outbox", "Outbox"], ["announce", "Announcements"], ["promotions", "Promotions"]]],
     ["System", [["audit", "All activity"], ["team", "Saaz team"], ["settings", "Settings"], ["build", "Build Assistant"]]]
   ];
@@ -418,6 +418,19 @@
         done: on ? "Build Assistant switched off." : "Build Assistant switched on." });
       S.$("#bmem").onsubmit = function (e) { e.preventDefault(); S.act(e.target.querySelector("button"), function () { return S.rpc("build_member", { p_email: S.form(e.target).email, p_add: true }); }, "Added."); };
       S.$$("[data-rm]").forEach(function (bt) { bt.onclick = function () { S.act(bt, function () { return S.rpc("build_member", { p_email: bt.dataset.rm, p_add: false }); }, "Removed."); }; });
+    });
+  });
+
+  // Part 28: buyers who asked Saaz to import a car (from Ask Saaz)
+  var IMPORT_WORD = { new: "New", contacted: "Called", closed: "Closed" };
+  A("/imports", function (v) {
+    return S.rpc("admin_import_requests").then(function (rows) {
+      page(v, "imports", "<div class='pagehead'><h2>Import requests</h2></div><p class='lead'>Buyers who asked Saaz to import a car after Ask Saaz found nothing right. Call them on the number given.</p>" +
+        table(["When", "Buyer", "Mobile", "What they want", "Status"], rows.map(function (r) {
+          return "<tr><td>" + S.when(r.at) + "</td><td>" + esc(r.name || r.email) + "<small> " + esc(r.email) + "</small></td><td>" + esc(r.mobile || "") + "</td><td>" + esc(r.wanted) + "</td><td>" +
+            "<select data-imp='" + r.id + "' aria-label='Status'>" + ["new", "contacted", "closed"].map(function (k) { return "<option value='" + k + "'" + (k === r.status ? " selected" : "") + ">" + IMPORT_WORD[k] + "</option>"; }).join("") + "</select></td></tr>";
+        })));
+      S.$$("select[data-imp]").forEach(function (sl) { sl.onchange = function () { S.act(null, function () { return S.rpc("admin_import_status", { p_id: sl.dataset.imp, p_status: sl.value }); }, "Saved."); }; });
     });
   });
 
