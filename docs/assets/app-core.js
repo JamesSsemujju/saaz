@@ -165,6 +165,24 @@
     return Promise.resolve().then(fn).then(function (r) { S._rolesAt = 0; S.changed(); if (ok) S.toast(typeof ok === "function" ? ok(r) : ok); S.render(); return r; })
       .catch(function (e) { S.toast(S.friendly(e), true); if (btn) btn.disabled = false; });
   };
+  // BA-0017 (rebuilt 7 Nov 2026): one On/Off switch beside a page heading. It shows the state; pressing it asks first:
+  // what changes, and a reason for the history. attrs carries the switch's data-ref (written out in the caller, for build_refs.py).
+  // o: {on, attrs, what (html: what happens), reasonMin (0 = optional), run(reason) -> promise, done (toast)}
+  S.switchHtml = function (on, attrs) {
+    return "<button type='button' class='switch' role='switch' aria-checked='" + on + "' " + attrs + "><span class='switch-track' aria-hidden='true'></span><span class='switch-word'>" + (on ? "On" : "Off") + "</span></button>";
+  };
+  S.wireSwitch = function (sel, o) {
+    var b = S.$(sel); if (!b) return;
+    b.onclick = function () {
+      S.popup(o.on ? "Switch off?" : "Switch on?", o.what + "<label>Reason (kept in the history)" + (o.reasonMin ? "" : " <small>optional</small>") + "<textarea id='swwhy' rows='2' maxlength='200'></textarea></label><p class='err' id='swerr' role='alert'></p>", [
+        { text: "Cancel" },
+        { text: o.on ? "Switch off" : "Switch on", primary: true, click: function (close, el) {
+          var why = S.$("#swwhy").value.trim();
+          if (o.reasonMin && why.length < o.reasonMin) { S.$("#swerr").textContent = "Write the reason first (" + o.reasonMin + " characters or more)."; return; }
+          el.disabled = true; close(); S.act(b, function () { return o.run(why || null); }, o.done);
+        } }]);
+    };
+  };
   S.confirmBtn = function (btn, fn) { // two taps for anything that can't be undone
     if (btn.dataset.armed) return fn();
     btn.dataset.armed = "1"; var t = btn.textContent; btn.textContent = "Tap again to confirm";

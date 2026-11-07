@@ -61,11 +61,16 @@ with sync_playwright() as p:
 
     # the dropdown list on a mouse screen
     go(pg, "#/")
-    sel = pg.locator("[data-ref=home-search] select[name=body]"); sel.click(); pg.wait_for_timeout(200)
+    sel = pg.locator("[data-ref=home-search] select[name=body]")
+    rest = sel.evaluate("s => getComputedStyle(s).backgroundSize"); sel.hover(); pg.wait_for_timeout(300); hov = sel.evaluate("s => getComputedStyle(s).backgroundSize")
+    check("dropdown (7 Nov 2026): no arrow at rest, it appears when the pointer reaches it", rest.startswith("0px") and not hov.startswith("0px"), (rest, hov))
+    sel.click(); pg.wait_for_timeout(300)
     d = pg.evaluate("""() => { const l = document.querySelector('.dd'); if (!l) return null; const cs = getComputedStyle(l), on = l.querySelector('[aria-selected=true]');
-      return { n: l.children.length, bg: cs.backgroundColor, on: on && on.innerText, tick: !!(on && on.querySelector('svg')), expanded: document.querySelector('select[name=body]').getAttribute('aria-expanded') }; }""")
+      return { n: l.children.length, bg: cs.backgroundColor, on: on && on.innerText, line: on && getComputedStyle(on.querySelector('span')).backgroundSize, box: [cs.borderTopWidth, cs.boxShadow, cs.borderTopLeftRadius], up: getComputedStyle(document.querySelector('select[name=body]')).backgroundImage.includes('M4 10l4-4'), expanded: document.querySelector('select[name=body]').getAttribute('aria-expanded') }; }""")
     check("dropdown: Saaz draws the open list (dark on the picture), with every choice", d and d["n"] == 4 and d["bg"] != "rgb(255, 255, 255)" and d["expanded"] == "true", d)
-    check("dropdown: the chosen line carries the tick", d and d["on"] == "Any body" and d["tick"], d)
+    check("dropdown: the chosen choice is underlined (no tick, no bar)", d and d["on"] == "Any body" and not d["line"].startswith("0px"), d)
+    check("dropdown: the list is plain words, not a card (no border, no shadow, square)", d and d["box"] == ["0px", "none", "0px"], d)
+    check("dropdown: the arrow turns up while the list is open", d and d["up"], d)
     pg.locator(".dd li", has_text="Hatchback").click(); pg.wait_for_timeout(150)
     check("dropdown: a click chooses it and closes the list", sel.evaluate("s => s.value") == "Hatchback" and pg.locator(".dd").count() == 0)
     sel.focus(); pg.keyboard.press("ArrowDown"); pg.wait_for_timeout(100)   # opens on Hatchback (the current choice)
@@ -79,13 +84,14 @@ with sync_playwright() as p:
     # the results filters use the same list, light on the light page
     pg.locator("#flt select[name=make]").click(); pg.wait_for_timeout(200)
     bg = pg.evaluate("() => document.querySelector('.dd') && getComputedStyle(document.querySelector('.dd')).backgroundColor")
-    check("results filters: the same list, light on a light page", bg == "rgb(255, 255, 255)", bg)
+    page_bg = pg.evaluate("() => { for (let n = document.querySelector('#flt'); n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (c !== 'rgba(0, 0, 0, 0)') return c; } }")
+    check("results filters: the same list, on the page's own colour", bg == page_bg, (bg, page_bg))
     pg.keyboard.press("Escape")
 
     # phones keep their own picker
     ph = page(390, touch=True); go(ph, "#/")
     n = ph.evaluate("() => document.querySelectorAll('select[aria-haspopup]').length")
-    check("phones: the phone's own picker (Saaz list not attached)", n == 0, n)
+    check("phones: the phone's own picker (Saaz list not attached), arrow always shown", n == 0 and not ph.evaluate("() => getComputedStyle(document.querySelector('select')).backgroundSize").startswith("0px"), n)
     ph.locator("[data-ref=home-search] select[name=make]").select_option("Toyota"); ph.click("[data-ref=home-search] .btn.go"); ph.wait_for_timeout(1500)
     check("phones: search still works", "make=Toyota" in ph.url and "2 cars" in ph.locator(".count").inner_text(), ph.locator(".count").inner_text())
     go(ph, "#/"); hts = ph.evaluate("() => [...document.querySelectorAll('[data-ref=home-search] select, [data-ref=home-search] input, [data-ref=home-search] .btn.go, [data-ref=quick-search] a')].map(e => Math.round(e.getBoundingClientRect().height))")

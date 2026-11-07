@@ -41,7 +41,7 @@
   // ---------- which element was pointed at, and how it is named ----------
   // Components carry data-ref="name" in the templates (the stable identity). Anything inside one is named by its component
   // plus its own visible label ("anchored"). With no component around it, the reference is marked "unstable" and the page says so.
-  var PICKABLE = "a,button,input,select,textarea,label,img,h1,h2,h3,h4,p,li,dt,dd,th,td,figure,svg,summary,section,nav,form,[role]";
+  var PICKABLE = "a,button,input,select,textarea,label,img,h1,h2,h3,h4,p,li,dt,dd,th,td,figure,svg,summary,section,nav,form,[role],.chip,.car-tag,.switch";   // BA-0017: status chips and badges too
   function chainOf(el) { var c = []; for (var x = el; x && x !== document.body; x = x.parentElement) if (x.dataset && x.dataset.ref) c.unshift(x.dataset.ref); return c; }
   function labelOf(el) {
     var t = el.getAttribute("aria-label") || el.getAttribute("name") || el.getAttribute("placeholder") || el.getAttribute("alt") || el.getAttribute("title") || el.textContent || "";

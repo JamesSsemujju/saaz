@@ -36,27 +36,32 @@
     if (s === "expired") return "<span class='att'>Inspection expired</span>" + (l.inspection_requested ? " · new inspection booked" : "");
     return "<span class='att'>Not inspected</span>" + (l.inspection_requested ? " · inspection booked" : "");
   }
-  // 29 Oct 2026: the open list of a search or filter dropdown. On a mouse screen Saaz draws it (no system blue); phones and
+  // 29 Oct 2026, restyled 7 Nov 2026 (plain words, no card): the open list of a search or filter dropdown. On a mouse screen Saaz draws it (no system blue); phones and
   // tablets keep their own picker, which suits thumbs. The <select> stays the real field: value, form and change events as before.
   var TICK = "<svg viewBox='0 0 16 16' aria-hidden='true'><path d='M3 8.5l3.2 3L13 5' fill='none' stroke='currentColor' stroke-width='1.6'/></svg>";
+  function surface(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) { var c = getComputedStyle(n).backgroundColor; if (c && c !== "transparent" && !/rgba\(\d+, \d+, \d+, 0\)/.test(c)) return c; }
+    return "";
+  }
   function listbox(sel) {
     var lab = sel.closest("label") || sel.parentNode, list = null, act = 0;
     function close() { if (list) { list.remove(); list = null; sel.setAttribute("aria-expanded", "false"); } }
     function draw() { Array.prototype.forEach.call(list.children, function (li, i) { li.classList.toggle("act", i === act); }); }
-    function pick(i) { if (sel.selectedIndex !== i) { sel.selectedIndex = i; sel.dispatchEvent(new Event("change", { bubbles: true })); } close(); sel.focus(); }
+    function pick(i, mouse) { if (sel.selectedIndex !== i) { sel.selectedIndex = i; sel.dispatchEvent(new Event("change", { bubbles: true })); } close(); sel.focus(mouse ? { focusVisible: false } : undefined); }
     function open() {
       document.querySelectorAll(".dd").forEach(function (d) { d.remove(); });
       list = document.createElement("ul"); list.className = "dd"; list.setAttribute("role", "listbox"); act = Math.max(0, sel.selectedIndex);
       Array.prototype.forEach.call(sel.options, function (o, i) {
         var li = document.createElement("li"); li.setAttribute("role", "option"); li.setAttribute("aria-selected", i === sel.selectedIndex ? "true" : "false");
         li.innerHTML = "<span>" + esc(o.text) + "</span>" + (i === sel.selectedIndex ? TICK : "");
-        li.onmouseenter = function () { act = i; draw(); }; li.onmousedown = function (e) { e.preventDefault(); pick(i); }; list.appendChild(li);
+        li.onmouseenter = function () { act = i; draw(); }; li.onmousedown = function (e) { e.preventDefault(); pick(i, true); }; list.appendChild(li);
       });
+      list.style.backgroundColor = surface(lab);   // the page's own colour behind the words, so the list reads as text on the page
       lab.appendChild(list); sel.setAttribute("aria-expanded", "true"); draw();
       var a = list.children[act]; if (a && a.scrollIntoView) a.scrollIntoView({ block: "nearest" });
     }
     sel.setAttribute("aria-haspopup", "listbox"); sel.setAttribute("aria-expanded", "false");
-    sel.addEventListener("mousedown", function (e) { e.preventDefault(); sel.focus(); if (list) close(); else open(); });
+    sel.addEventListener("mousedown", function (e) { e.preventDefault(); sel.focus({ focusVisible: false }); if (list) close(); else open(); });   // a click shows no keyboard ring
     sel.addEventListener("keydown", function (e) {
       var k = e.key;
       if (!list) { if (k === "ArrowDown" || k === "Enter" || k === " ") { e.preventDefault(); open(); } return; }

@@ -165,3 +165,7 @@ BA-0014 and BA-0015 were first done by the morning run on 4 Nov 2026; that zip w
 ## Staff and approval (part 27, 6 Nov 2026)
 
 Everyone on the Saaz team (Admin or Staff, after their authenticator) can use the Build Assistant. An admin's request is queued for the agent at once. A staff request is "Waiting for admin approval" until an admin presses Approve (queued) or Decline (with a reason). The agent never sees a request that waits. Only admins switch the assistant and approve.
+
+## BA-0017 rebuilt (7 Nov 2026)
+
+BA-0017 was built on 5 Nov in Saaz_Platform_BuildQueue_2026-11-05.zip, which was never shipped and isn't in this copy. Rebuilt from its notes: one switch beside the heading on Promotions and on Admin, System, Build Assistant (`S.switchHtml`, `S.wireSwitch` in app-core.js; data-refs `promotions-switch`, `build-switch`), pressing it asks first with the reason; status chips, badges and switches can be tagged in the builder (PICKABLE in build-assistant.js).

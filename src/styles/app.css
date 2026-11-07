@@ -222,7 +222,6 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .appbody .actfor .actitems{display:grid;gap:var(--sp-3);margin-top:var(--sp-3)}
 .appbody .actfor .actitems form{border-top:1px solid var(--line);padding:var(--sp-3) 0}
 .acctmenu a.adminentry{flex-direction:column;align-items:flex-start;gap:var(--sp-1)}
-.acctmenu a.adminentry small{color:var(--mut);font-size:var(--fs-xs);line-height:var(--lh-xs)}
 
 @media(min-width:1024px){.sticky{top:var(--header)}.inarea .sticky{top:calc(var(--header) + var(--areabar))}}
 @media(max-width:767px){.appbody .tbl td>a:first-child{display:inline-flex;align-items:center;min-height:var(--control)}}

@@ -154,15 +154,18 @@ p,li,dd{text-wrap:pretty}
 .acct summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-1);height:var(--control-sm);color:var(--white);padding:0}  /* 29 Oct 2026: no outline round the account menu; the initials circle is enough */
 .acct summary::-webkit-details-marker{display:none}
 .acct .av{display:grid;place-items:center;width:var(--sp-6);height:var(--sp-6);border-radius:var(--radius-pill);background:var(--navy-2);font-weight:700;font-size:var(--fs-xs);line-height:var(--lh-xs)}
-.acctmenu{position:absolute;right:0;top:calc(100% + var(--sp-2));width:260px;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 14px 40px rgba(0,0,0,.18);padding:var(--sp-2);display:grid;z-index:30}
-.acctmenu .who{margin:var(--sp-1) var(--sp-2) var(--sp-2);display:grid;overflow-wrap:anywhere}
-.acctmenu .mh{font-size:var(--fs-xs);line-height:var(--lh-xs);text-transform:uppercase;letter-spacing:.8px;color:var(--mut);padding:var(--sp-2) var(--sp-2) 0}
-.acctmenu a,.acctmenu button{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);min-height:var(--control-sm);padding:0 var(--sp-2);border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);background:none;border:0;text-align:left;cursor:pointer;width:100%}
-.acctmenu a:hover,.acctmenu button:hover{color:var(--navy)}
-.acctmenu a[aria-current]{font-weight:700}
-.acctmenu hr{border:0;border-top:1px solid var(--line);margin:var(--sp-1) 0}
+.acctmenu{position:absolute;right:0;top:calc((var(--header) + var(--control-sm)) / 2);width:260px;background:var(--navy);color:var(--mut-on-dark);padding:var(--sp-2) var(--sp-4) var(--sp-4);display:grid;z-index:30}
+/* 7 Nov 2026 (James): the account menu is the header carried down, not a white card: same navy, square, no border or shadow; its items are plain text that brightens */
+.acctmenu .who{margin:var(--sp-1) 0 var(--sp-2);display:grid;overflow-wrap:anywhere}
+.acctmenu .who b{color:var(--white)}
+.acctmenu .mh{font-size:var(--fs-2xs);line-height:var(--lh-2xs);text-transform:uppercase;letter-spacing:.14em;color:var(--mut-on-dark);font-weight:500;padding-top:var(--sp-2)}
+.acctmenu a,.acctmenu button{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);min-height:var(--control-sm);padding:0;color:var(--mut-on-dark);text-decoration:none;font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);background:none;border:0;text-align:left;cursor:pointer;width:100%}
+.acctmenu a:hover,.acctmenu button:hover,.acctmenu a[aria-current]{color:var(--white)}
+.acctmenu button{transition:color var(--link-fade) ease-out}
+.acctmenu a[aria-current]{font-weight:600}
+.apphead .acctmenu small{color:var(--mut-on-dark);font-size:var(--fs-xs);line-height:var(--lh-xs)}
+.acctmenu hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:var(--sp-1) 0}
 .acctmenu a.adminentry{flex-direction:column;align-items:flex-start;justify-content:center}
-.acctmenu a.adminentry small{color:var(--mut);font-size:var(--fs-xs);line-height:var(--lh-xs)}
 .show-s{display:none!important}
 @media(max-width:767px){
   .apphead .logo img{height:var(--sp-5)}
@@ -190,15 +193,16 @@ p,li,dd{text-wrap:pretty}
 .phero .crumbs,.phero .crumbs a{color:var(--mut-on-dark)}
 
 /* the one footer */
-.site-footer{background:var(--soft);padding-block:var(--section) var(--section-compact);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut)}
+/* 7 Nov 2026 (James): the footer is white on black, like the header: it closes every page the way the header opens it */
+.site-footer{background:var(--navy);padding-block:var(--section) var(--section-compact);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut-on-dark)}
 .foot-grid{row-gap:var(--sp-6)}
 .foot-grid>div{grid-column:span 2}
-.foot-grid h4{font-size:var(--fs-xs);line-height:var(--lh-xs);letter-spacing:1.2px;text-transform:uppercase;color:var(--navy);margin-bottom:var(--sp-3)}
+.foot-grid h4{font-size:var(--fs-xs);line-height:var(--lh-xs);letter-spacing:1.2px;text-transform:uppercase;color:var(--white);margin-bottom:var(--sp-3)}
 .foot-grid ul{list-style:none;display:grid}
-.foot-grid a{display:flex;align-items:center;min-height:var(--control-sm);color:var(--mut);text-decoration:none}
-.foot-grid a:hover{color:var(--navy)}
-.foot-base{margin-top:var(--sp-7);padding-top:var(--sp-4);border-top:1px solid var(--line);display:grid;gap:var(--sp-2)}
-.foot-base b{color:var(--navy)}
+.foot-grid a{display:flex;align-items:center;min-height:var(--control-sm);color:var(--mut-on-dark);text-decoration:none}
+.foot-grid a:hover{color:var(--white)}
+.foot-base{margin-top:var(--sp-7);padding-top:var(--sp-4);border-top:1px solid rgba(255,255,255,.14);display:grid;gap:var(--sp-2)}
+.foot-base b{color:var(--white)}
 @media(min-width:768px){.foot-grid>div{grid-column:span 3}}
 @media(min-width:1024px){.foot-grid a{min-height:var(--sp-6)}}
 @media(max-width:767px){.foot-grid a{min-height:var(--control)}}
@@ -414,21 +418,39 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .measure-wrap>*{max-width:var(--measure)}
 .phero h1{margin-top:var(--sp-4)}
 
-/* 29 Oct 2026: the open list of a search or filter dropdown (mouse screens; phones use their own picker). Light by default,
-   dark on the home picture. The chosen line has a bar and a tick; no system blue. */
+/* 7 Nov 2026 (James): dropdowns on mouse screens. At rest a dropdown is just its words: the arrow appears when the pointer
+   reaches it (or it has keyboard focus) and turns up while the list is open. The list is plain text on the page itself:
+   no card, no border, no shadow, no lines between choices. A choice brightens under the pointer; the chosen one is
+   underlined. Phones and tablets keep their own picker and the arrow stays visible there (nothing depends on hover). */
+:is(select,.homesearch select)[aria-haspopup]{background-size:0 var(--sp-3);transition:background-size var(--link-fade) ease-out,border-color var(--link-fade) ease-out}
+:is(select,.homesearch select)[aria-haspopup]:is(:hover,:focus-visible,[aria-expanded=true]){background-size:var(--sp-3) var(--sp-3)}
+select[aria-haspopup][aria-expanded=true]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 10l4-4 4 4' fill='none' stroke='%234A5C6A' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.homesearch select[aria-haspopup][aria-expanded=true]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 10l4-4 4 4' fill='none' stroke='%23E9E3D8' stroke-opacity='.6' stroke-width='1.25' stroke-linecap='round'/%3E%3C/svg%3E")}
 label:has(>.dd){position:relative}
-.dd{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:var(--sp-1);padding:var(--sp-1) 0;list-style:none;max-height:calc(var(--control) * 7);overflow:auto;overscroll-behavior:contain;
-  background:var(--white);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:0 16px 40px rgba(var(--shade),.18);
-  font-size:var(--fs-md);line-height:var(--lh-md);font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink)}
-.dd li{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--control);padding:0 var(--sp-4);cursor:pointer}
-.dd li+li{border-top:1px solid var(--soft)}
-.dd li.act{background:var(--soft)}
-.dd li[aria-selected=true]{font-weight:600;box-shadow:inset 2px 0 0 var(--navy)}
-.dd li svg{width:var(--sp-4);height:var(--sp-4);flex:none}
-.hero .dd{background:var(--navy-2);border-color:rgba(255,255,255,.16);box-shadow:0 16px 40px rgba(0,0,0,.45);color:var(--ivory)}
-.hero .dd li+li{border-top-color:rgba(255,255,255,.06)}
-.hero .dd li.act{background:rgba(255,255,255,.06)}
-.hero .dd li[aria-selected=true]{box-shadow:inset 2px 0 0 var(--ivory)}
+/* the list: words on the page's own colour (set from the page by app-public.js), so it reads as text, not a box */
+.dd{position:absolute;left:0;right:0;top:100%;z-index:30;padding:var(--sp-2) 0 var(--sp-3);list-style:none;max-height:calc(var(--control) * 7);overflow:auto;overscroll-behavior:contain;
+  background:var(--soft);font-size:var(--fs-md);line-height:var(--lh-md);font-weight:400;letter-spacing:0;text-transform:none;color:var(--mut);animation:ddin var(--link-fade) ease-out}
+@keyframes ddin{from{opacity:0;transform:translateY(calc(var(--sp-1) * -1))}to{opacity:1;transform:none}}
+.dd li{display:flex;align-items:center;min-height:var(--control-sm);padding:0;cursor:pointer;transition:color var(--link-fade) ease-out}
+.dd li span{background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:0 100%;background-size:0 var(--link-line);transition:background-size var(--link-draw) var(--link-ease)}
+.dd li.act{color:var(--navy)}
+.dd li[aria-selected=true]{color:var(--navy)}
+.dd li[aria-selected=true] span{background-size:100% var(--link-line)}
+.dd li svg{display:none}
+.hero .dd{color:rgba(233,227,216,.7)}
+.hero .dd li.act,.hero .dd li[aria-selected=true]{color:var(--ivory)}
+@media(prefers-reduced-motion:reduce){.dd{animation:none}.dd li span,select[aria-haspopup]{transition:none}}
+
+/* BA-0017 (rebuilt 7 Nov 2026): the On/Off switch beside a page heading. It says its state in words too (not colour alone). */
+.switch{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--control-sm);padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:600;cursor:pointer}
+.switch-track{position:relative;width:var(--sp-7);height:var(--sp-5);border-radius:var(--radius-pill);background:var(--line);transition:background-color var(--link-fade) ease-out}
+.switch-track::after{content:"";position:absolute;top:var(--sp-1);left:var(--sp-1);width:calc(var(--sp-5) - var(--sp-2));height:calc(var(--sp-5) - var(--sp-2));border-radius:50%;background:var(--white);box-shadow:0 1px 2px rgba(var(--shade),.3);transition:transform var(--link-draw) var(--link-ease)}
+.switch[aria-checked=true] .switch-track{background:var(--navy)}
+.switch[aria-checked=true] .switch-track::after{transform:translateX(calc(var(--sp-7) - var(--sp-5)))}
+.switch:hover .switch-track{background:var(--mut)}
+.switch[aria-checked=true]:hover .switch-track{background:var(--navy-2)}
+.switch:disabled{cursor:wait;opacity:.6}
+@media(prefers-reduced-motion:reduce){.switch-track,.switch-track::after{transition:none}}
 
 /* pages.css: page heroes. One dark band with the headline; on the home page the search sits directly under it. */
 .hero,.phero{background:var(--navy);color:var(--white)}
@@ -880,7 +902,6 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .appbody .actfor .actitems{display:grid;gap:var(--sp-3);margin-top:var(--sp-3)}
 .appbody .actfor .actitems form{border-top:1px solid var(--line);padding:var(--sp-3) 0}
 .acctmenu a.adminentry{flex-direction:column;align-items:flex-start;gap:var(--sp-1)}
-.acctmenu a.adminentry small{color:var(--mut);font-size:var(--fs-xs);line-height:var(--lh-xs)}
 
 @media(min-width:1024px){.sticky{top:var(--header)}.inarea .sticky{top:calc(var(--header) + var(--areabar))}}
 @media(max-width:767px){.appbody .tbl td>a:first-child{display:inline-flex;align-items:center;min-height:var(--control)}}
@@ -1055,7 +1076,7 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 
 /* "Brighter" means more contrast: towards navy on light backgrounds, towards white on dark ones */
 :root{--link-hi:var(--navy)}
-.apphead,.hero,.phero,.ba-modebar{--link-hi:var(--white)}
+.apphead,.hero,.phero,.ba-modebar,.site-footer{--link-hi:var(--white)}
 
 /* the fade, for every link */
 :where(a){transition:color var(--link-fade) ease-out,text-decoration-color var(--link-fade) ease-out}

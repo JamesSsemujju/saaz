@@ -68,11 +68,8 @@
   S.route("/admin/promotions", function (v) {
     return S.rpc("admin_promotions").then(function (b) {
       var on = b.enabled;
-      S.adminPage(v, "promotions", "<div class='pagehead'><h2>Promotions</h2><span class='chip s-" + (on ? "active" : "suspended") + "'>" + (on ? "On" : "Off") + "</span></div>" +
+      S.adminPage(v, "promotions", "<div class='pagehead'><h2>Promotions</h2>" + S.switchHtml(on, "id='psw' data-ref='promotions-switch' aria-label='Promotions switch'") + "</div>" +
         "<p class='lead'>Prize draws now; other kinds later. A promotion takes entries only when this switch is on, it is open, and today is between its dates. It can't open without a permit number and terms.</p>" +
-        "<section><h2>" + (on ? "Switch off" : "Switch on") + "</h2>" +
-        (on ? "<p>When off: promotion pages say nothing is running, the database refuses entries, and nothing is deleted.</p>" : "<p>Switch on only once the permit and data protection registration are in place.</p>") +
-        "<form id='psw' class='inlineform'><label>Reason (kept in the history)<input name='reason' maxlength='200'" + (on ? " required minlength='10'" : "") + "></label><button class='btn" + (on ? " ghost" : "") + "'>" + (on ? "Switch off" : "Switch on") + "</button></form></section>" +
         "<section><h2>All promotions</h2>" + table(["Promotion", "Status", "Dates (EAT)", "Entries", "Flagged"], b.promotions.map(function (p) {
           return "<tr><td><a href='#/admin/promotion/" + p.id + "'>" + esc(p.title) + "</a><small> " + esc(p.slug) + "</small></td><td>" + chip(p.status, p.open) + "</td><td>" +
             (p.opens_at ? S.day(p.opens_at) + " to " + S.day(p.closes_at) : "<small>not set</small>") + "</td><td>" + p.entries + (p.purged_at ? " <small>details cleared</small>" : "") + "</td><td>" + (p.flagged ? "<b class='bad'>" + p.flagged + "</b>" : "0") + "</td></tr>";
@@ -81,7 +78,9 @@
         "<label>Web name<input name='slug' required pattern='[a-z0-9][a-z0-9-]{2,39}' placeholder='win-a-car'></label><button class='btn small'>Create draft</button></form></section>" +
         "<section><h2>History of the switch</h2>" + table(["When", "Change", "By", "Reason"], b.toggles.map(function (t) {
           return "<tr><td>" + S.when(t.at) + "</td><td>" + (t.enabled ? "On" : "Off") + "</td><td>" + esc(t.by || "") + "</td><td>" + esc(t.reason || "") + "</td></tr>"; })) + "</section>");
-      S.$("#psw").onsubmit = function (e) { e.preventDefault(); S.act(e.target.querySelector("button"), function () { return S.rpc("admin_promotion_switch", { p_on: !on, p_reason: S.form(e.target).reason || null }); }, on ? "Promotions switched off." : "Promotions switched on."); };
+      S.wireSwitch("#psw", { on: on, reasonMin: on ? 10 : 0,
+        what: on ? "<p>Promotion pages will say nothing is running and the database will refuse entries. Nothing is deleted.</p>" : "<p>Switch on only once the permit and data protection registration are in place. Open promotions then take entries between their dates.</p>",
+        run: function (why) { return S.rpc("admin_promotion_switch", { p_on: !on, p_reason: why }); }, done: on ? "Promotions switched off." : "Promotions switched on." });
       S.$("#pnew").onsubmit = function (e) {
         e.preventDefault(); var f = S.form(e.target), b = e.target.querySelector("button"); b.disabled = true;
         S.rpc("admin_promotion_save", { p_id: null, p: { title: f.title, slug: f.slug } }).then(function (id) { S.toast("Draft created."); S.go("#/admin/promotion/" + id); })

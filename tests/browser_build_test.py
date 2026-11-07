@@ -73,7 +73,7 @@ with sync_playwright() as p:
     check("an admin in an admin session, assistant off: no Build button", adm.locator(".ba-launch").count() == 0)
     go(adm, "#/admin/build")
     check("the switch is in Admin, System, Build Assistant", "Build Assistant" in adm.inner_text("#view") and "off" in adm.inner_text(".pagehead").lower().split())
-    adm.fill("#bsw input[name=reason]", "Start the redesign"); adm.click("#bsw button"); adm.wait_for_timeout(2500)
+    adm.click("#bsw"); adm.wait_for_timeout(400); adm.fill("#swwhy", "Start the redesign"); adm.click("#saaz-pop .pop-acts .btn:not(.ghost)"); adm.wait_for_timeout(2500)
     check("switched on by the admin, with the reason in the history", "on" in adm.inner_text(".pagehead").lower().split() and "Start the redesign" in adm.inner_text("#view"))
     go(adm, "#/browse")
     check("on: the Build button appears", adm.locator(".ba-launch").count() == 1)
@@ -208,7 +208,7 @@ with sync_playwright() as p:
     # ---------- switched off ----------
     if adm.locator(".ba-switch input").count() and adm.locator(".ba-switch input").is_checked(): adm.uncheck(".ba-switch input")   # stop selecting to use Admin normally
     elif adm.locator(".ba-modebar").is_visible(): adm.click(".ba-modebar [data-act=mode-off]")
-    go(adm, "#/admin/build"); shot(adm, "3-admin-switch-and-history"); adm.fill("#bsw input[name=reason]", "Ready to ship"); adm.click("#bsw button"); adm.wait_for_timeout(2500)
+    go(adm, "#/admin/build"); shot(adm, "3-admin-switch-and-history"); adm.click("#bsw"); adm.wait_for_timeout(400); adm.fill("#swwhy", "Ready to ship"); adm.click("#saaz-pop .pop-acts .btn:not(.ghost)"); adm.wait_for_timeout(2500)
     go(adm, "#/browse")
     check("off: the Build button is gone", adm.locator(".ba-launch").count() == 0)
     atok = adm.evaluate("() => Saaz.state.session.access_token")

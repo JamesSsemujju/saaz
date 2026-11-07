@@ -69,6 +69,8 @@ with sync_playwright() as p:
         before = foot.evaluate("el => getComputedStyle(el).color"); foot.hover(); pg.wait_for_timeout(300); after = foot.evaluate("el => getComputedStyle(el).color")
         check("footer link: brighter on hover, no line, no box", before != after and foot.evaluate(LINE) < 1 and foot.evaluate("el => getComputedStyle(el).textDecorationLine") == "none" and foot.evaluate("el => getComputedStyle(el).backgroundColor") in ("rgba(0, 0, 0, 0)", "transparent"), (before, after))
 
+    dark = pg.evaluate("() => [getComputedStyle(document.querySelector('.site-footer')).backgroundColor, getComputedStyle(document.querySelector('.apphead')).backgroundColor, getComputedStyle(document.querySelector('.foot-grid h4')).color]")
+    check("footer (7 Nov 2026): white on black, the same dark as the header", dark[0] == dark[1] and dark[2] == "rgb(255, 255, 255)", dark)
     # keyboard
     go(pg, "#/browse"); pg.keyboard.press("Tab")
     for _ in range(40):
@@ -107,6 +109,8 @@ with sync_playwright() as p:
     if mi.count() and mi.is_visible():
         mi.hover(); a.wait_for_timeout(300)
         check("account menu: brighter on hover, no grey box", mi.evaluate("el => getComputedStyle(el).backgroundColor") in ("rgba(0, 0, 0, 0)", "transparent"))
+        panel = a.evaluate("() => { const m = getComputedStyle(document.querySelector('.acctmenu')), h = getComputedStyle(document.querySelector('.apphead')); return [m.backgroundColor === h.backgroundColor, m.borderTopLeftRadius, m.boxShadow, m.borderTopWidth]; }")
+        check("account menu is the header carried down, not a card: same navy, square, no shadow, no border", panel == [True, "0px", "none", "0px"], panel)
 
     # touch: no hover, so the arrow links always show their line
     t = page(390, has_touch=True, is_mobile=True); go(t, "#/")

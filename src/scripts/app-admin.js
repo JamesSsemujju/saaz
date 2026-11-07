@@ -403,23 +403,19 @@
   A("/build", function (v) {
     return S.rpc("build_admin").then(function (b) {
       var on = b.settings.enabled, c = b.counts || {}, open = Object.keys(c).filter(function (k) { return ["verified", "cancelled"].indexOf(k) < 0; }).reduce(function (n, k) { return n + c[k]; }, 0);
-      page(v, "build", "<div class='pagehead'><h2>Build Assistant</h2>" + "<span class='chip s-" + (on ? "active" : "suspended") + "'>" + (on ? "On" : "Off") + "</span>" + "</div>" +
+      page(v, "build", "<div class='pagehead'><h2>Build Assistant</h2>" + S.switchHtml(on, "id='bsw' data-ref='build-switch' aria-label='Build Assistant switch'") + "</div>" +
         "<p class='lead'>A private tool for building Saaz: comments on elements, chat, and the coding agent's task queue. Everyone on the Saaz team can use it in an admin session (admins and staff). A staff request waits for an admin to approve it before the agent sees it. Visitors and customers never see it or its records.</p>" +
-        "<section><h2>" + (on ? "Switch it off" : "Switch it on") + "</h2>" +
-        (on ? "<p>When off: nobody can send new comments or messages, the agent takes no new tasks, queued tasks wait (they are not marked done or removed), a task the agent already holds keeps its status and its agent can still record what happened. All history stays. The website is not affected.</p>"
-            : "<p>When on: the Saaz team, in an admin session, see a small Build button on every page.</p>") +
-        "<form id='bsw' class='inlineform'><label>Reason (kept in the history)<input name='reason' maxlength='200'" + (on ? " required" : "") + "></label><button class='btn" + (on ? " ghost" : "") + "'>" + (on ? "Switch off" : "Switch on") + "</button></form>" +
-        "<p class='note'>Open tasks: " + open + ". Agent last checked in: " + (b.agent_last_seen ? S.day(b.agent_last_seen) : "never") + ".</p></section>" +
+        "<p class='note'>Open tasks: " + open + ". Agent last checked in: " + (b.agent_last_seen ? S.day(b.agent_last_seen) : "never") + ".</p>" +
         "<section><h2>Developers</h2><p class='note'>Everyone on the Saaz team already has it (Team page). This list is kept for the record; adding someone here changes nothing else.</p>" +
         table(["Name", "Email", "Added", ""], (b.members || []).map(function (m) { return "<tr><td>" + esc(m.name || "") + "</td><td>" + esc(m.email) + "</td><td>" + S.day(m.added_at) + "</td><td><button class='btn small ghost' data-rm='" + esc(m.email) + "'>Remove</button></td></tr>"; })) +
         "<form id='bmem' class='inlineform'><label>Email of a Saaz team member<input name='email' type='email' required></label><button class='btn small'>Add</button></form></section>" +
         "<section><h2>History of the switch</h2>" + table(["When", "Change", "By", "Reason", "Open tasks then"], (b.toggles || []).map(function (t) {
           return "<tr><td>" + S.day(t.at) + " " + new Date(t.at).toLocaleTimeString("en-GB", { timeZone: "Africa/Kampala", hour: "2-digit", minute: "2-digit" }) + "</td><td>" + (t.enabled ? "On" : "Off") + "</td><td>" + esc(t.by || "") + "</td><td>" + esc(t.reason || "") + "</td><td>" + (t.open_tasks || []).length + "</td></tr>"; })) + "</section>");
-      S.$("#bsw").onsubmit = function (e) {
-        e.preventDefault(); var bt = e.target.querySelector("button");
-        S.act(bt, function () { return S.rpc("build_set_enabled", { p_on: !on, p_reason: S.form(e.target).reason || null }); }, on ? "Build Assistant switched off." : "Build Assistant switched on.")
-          .then(function () { location.reload(); });
-      };
+      S.wireSwitch("#bsw", { on: on, reasonMin: on ? 1 : 0,
+        what: on ? "<p>Nobody can send new comments or messages, the agent takes no new tasks, queued tasks wait (they are not marked done or removed), a task the agent already holds keeps its status and its agent can still record what happened. All history stays. The website is not affected.</p>"
+          : "<p>The Saaz team, in an admin session, see a small Build button on every page.</p>",
+        run: function (why) { return S.rpc("build_set_enabled", { p_on: !on, p_reason: why }).then(function (r) { setTimeout(function () { location.reload(); }, 600); return r; }); },
+        done: on ? "Build Assistant switched off." : "Build Assistant switched on." });
       S.$("#bmem").onsubmit = function (e) { e.preventDefault(); S.act(e.target.querySelector("button"), function () { return S.rpc("build_member", { p_email: S.form(e.target).email, p_add: true }); }, "Added."); };
       S.$$("[data-rm]").forEach(function (bt) { bt.onclick = function () { S.act(bt, function () { return S.rpc("build_member", { p_email: bt.dataset.rm, p_add: false }); }, "Removed."); }; });
     });

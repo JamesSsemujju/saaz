@@ -69,8 +69,12 @@ with sync_playwright() as p:
     check("code stored in capitals", sql("select code from promo_codes")[0][0] == "GARAGE1")
     ad.click("#popen"); ad.wait_for_timeout(200); ad.click("#popen"); ad.wait_for_timeout(1500)
     check("opened with two taps", "open" in ad.inner_text(".pagehead").lower() and sql("select status from promotions")[0][0] == "open")
-    go(ad, "#/admin/promotions"); ad.click("#psw button"); ad.wait_for_timeout(1500)
-    check("switched on", "on" == ad.inner_text(".pagehead .chip").strip().lower())
+    go(ad, "#/admin/promotions")
+    check("BA-0017: one switch beside the heading, showing Off", ad.locator(".pagehead [data-ref=promotions-switch][aria-checked=false]").count() == 1 and ad.locator("form#psw").count() == 0)
+    ad.click("#psw"); ad.wait_for_timeout(400)
+    check("pressing it asks first, saying what changes", ad.locator("#saaz-pop").is_visible() and "permit" in ad.inner_text("#saaz-pop"))
+    ad.fill("#swwhy", "Permit in place"); ad.click("#saaz-pop .pop-acts .btn:not(.ghost)"); ad.wait_for_timeout(1500)
+    check("switched on", ad.locator("[data-ref=promotions-switch][aria-checked=true]").count() == 1 and sql("select reason from promo_toggles order by at desc limit 1")[0][0] == "Permit in place")
 
     # 3. Visitor from the tracked link
     vis.goto(SITE + "giveaway/?src=radio"); vis.wait_for_timeout(1800)

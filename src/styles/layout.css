@@ -18,15 +18,18 @@
 .acct summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-1);height:var(--control-sm);color:var(--white);padding:0}  /* 29 Oct 2026: no outline round the account menu; the initials circle is enough */
 .acct summary::-webkit-details-marker{display:none}
 .acct .av{display:grid;place-items:center;width:var(--sp-6);height:var(--sp-6);border-radius:var(--radius-pill);background:var(--navy-2);font-weight:700;font-size:var(--fs-xs);line-height:var(--lh-xs)}
-.acctmenu{position:absolute;right:0;top:calc(100% + var(--sp-2));width:260px;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 14px 40px rgba(0,0,0,.18);padding:var(--sp-2);display:grid;z-index:30}
-.acctmenu .who{margin:var(--sp-1) var(--sp-2) var(--sp-2);display:grid;overflow-wrap:anywhere}
-.acctmenu .mh{font-size:var(--fs-xs);line-height:var(--lh-xs);text-transform:uppercase;letter-spacing:.8px;color:var(--mut);padding:var(--sp-2) var(--sp-2) 0}
-.acctmenu a,.acctmenu button{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);min-height:var(--control-sm);padding:0 var(--sp-2);border-radius:var(--radius-sm);color:var(--ink);text-decoration:none;font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);background:none;border:0;text-align:left;cursor:pointer;width:100%}
-.acctmenu a:hover,.acctmenu button:hover{color:var(--navy)}
-.acctmenu a[aria-current]{font-weight:700}
-.acctmenu hr{border:0;border-top:1px solid var(--line);margin:var(--sp-1) 0}
+.acctmenu{position:absolute;right:0;top:calc((var(--header) + var(--control-sm)) / 2);width:260px;background:var(--navy);color:var(--mut-on-dark);padding:var(--sp-2) var(--sp-4) var(--sp-4);display:grid;z-index:30}
+/* 7 Nov 2026 (James): the account menu is the header carried down, not a white card: same navy, square, no border or shadow; its items are plain text that brightens */
+.acctmenu .who{margin:var(--sp-1) 0 var(--sp-2);display:grid;overflow-wrap:anywhere}
+.acctmenu .who b{color:var(--white)}
+.acctmenu .mh{font-size:var(--fs-2xs);line-height:var(--lh-2xs);text-transform:uppercase;letter-spacing:.14em;color:var(--mut-on-dark);font-weight:500;padding-top:var(--sp-2)}
+.acctmenu a,.acctmenu button{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);min-height:var(--control-sm);padding:0;color:var(--mut-on-dark);text-decoration:none;font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);background:none;border:0;text-align:left;cursor:pointer;width:100%}
+.acctmenu a:hover,.acctmenu button:hover,.acctmenu a[aria-current]{color:var(--white)}
+.acctmenu button{transition:color var(--link-fade) ease-out}
+.acctmenu a[aria-current]{font-weight:600}
+.apphead .acctmenu small{color:var(--mut-on-dark);font-size:var(--fs-xs);line-height:var(--lh-xs)}
+.acctmenu hr{border:0;border-top:1px solid rgba(255,255,255,.12);margin:var(--sp-1) 0}
 .acctmenu a.adminentry{flex-direction:column;align-items:flex-start;justify-content:center}
-.acctmenu a.adminentry small{color:var(--mut);font-size:var(--fs-xs);line-height:var(--lh-xs)}
 .show-s{display:none!important}
 @media(max-width:767px){
   .apphead .logo img{height:var(--sp-5)}
@@ -54,15 +57,16 @@
 .phero .crumbs,.phero .crumbs a{color:var(--mut-on-dark)}
 
 /* the one footer */
-.site-footer{background:var(--soft);padding-block:var(--section) var(--section-compact);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut)}
+/* 7 Nov 2026 (James): the footer is white on black, like the header: it closes every page the way the header opens it */
+.site-footer{background:var(--navy);padding-block:var(--section) var(--section-compact);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut-on-dark)}
 .foot-grid{row-gap:var(--sp-6)}
 .foot-grid>div{grid-column:span 2}
-.foot-grid h4{font-size:var(--fs-xs);line-height:var(--lh-xs);letter-spacing:1.2px;text-transform:uppercase;color:var(--navy);margin-bottom:var(--sp-3)}
+.foot-grid h4{font-size:var(--fs-xs);line-height:var(--lh-xs);letter-spacing:1.2px;text-transform:uppercase;color:var(--white);margin-bottom:var(--sp-3)}
 .foot-grid ul{list-style:none;display:grid}
-.foot-grid a{display:flex;align-items:center;min-height:var(--control-sm);color:var(--mut);text-decoration:none}
-.foot-grid a:hover{color:var(--navy)}
-.foot-base{margin-top:var(--sp-7);padding-top:var(--sp-4);border-top:1px solid var(--line);display:grid;gap:var(--sp-2)}
-.foot-base b{color:var(--navy)}
+.foot-grid a{display:flex;align-items:center;min-height:var(--control-sm);color:var(--mut-on-dark);text-decoration:none}
+.foot-grid a:hover{color:var(--white)}
+.foot-base{margin-top:var(--sp-7);padding-top:var(--sp-4);border-top:1px solid rgba(255,255,255,.14);display:grid;gap:var(--sp-2)}
+.foot-base b{color:var(--white)}
 @media(min-width:768px){.foot-grid>div{grid-column:span 3}}
 @media(min-width:1024px){.foot-grid a{min-height:var(--sp-6)}}
 @media(max-width:767px){.foot-grid a{min-height:var(--control)}}

@@ -10,7 +10,7 @@
 
 /* "Brighter" means more contrast: towards navy on light backgrounds, towards white on dark ones */
 :root{--link-hi:var(--navy)}
-.apphead,.hero,.phero,.ba-modebar{--link-hi:var(--white)}
+.apphead,.hero,.phero,.ba-modebar,.site-footer{--link-hi:var(--white)}
 
 /* the fade, for every link */
 :where(a){transition:color var(--link-fade) ease-out,text-decoration-color var(--link-fade) ease-out}

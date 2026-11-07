@@ -209,18 +209,36 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .measure-wrap>*{max-width:var(--measure)}
 .phero h1{margin-top:var(--sp-4)}
 
-/* 29 Oct 2026: the open list of a search or filter dropdown (mouse screens; phones use their own picker). Light by default,
-   dark on the home picture. The chosen line has a bar and a tick; no system blue. */
+/* 7 Nov 2026 (James): dropdowns on mouse screens. At rest a dropdown is just its words: the arrow appears when the pointer
+   reaches it (or it has keyboard focus) and turns up while the list is open. The list is plain text on the page itself:
+   no card, no border, no shadow, no lines between choices. A choice brightens under the pointer; the chosen one is
+   underlined. Phones and tablets keep their own picker and the arrow stays visible there (nothing depends on hover). */
+:is(select,.homesearch select)[aria-haspopup]{background-size:0 var(--sp-3);transition:background-size var(--link-fade) ease-out,border-color var(--link-fade) ease-out}
+:is(select,.homesearch select)[aria-haspopup]:is(:hover,:focus-visible,[aria-expanded=true]){background-size:var(--sp-3) var(--sp-3)}
+select[aria-haspopup][aria-expanded=true]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 10l4-4 4 4' fill='none' stroke='%234A5C6A' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.homesearch select[aria-haspopup][aria-expanded=true]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 10l4-4 4 4' fill='none' stroke='%23E9E3D8' stroke-opacity='.6' stroke-width='1.25' stroke-linecap='round'/%3E%3C/svg%3E")}
 label:has(>.dd){position:relative}
-.dd{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:var(--sp-1);padding:var(--sp-1) 0;list-style:none;max-height:calc(var(--control) * 7);overflow:auto;overscroll-behavior:contain;
-  background:var(--white);border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:0 16px 40px rgba(var(--shade),.18);
-  font-size:var(--fs-md);line-height:var(--lh-md);font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink)}
-.dd li{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);min-height:var(--control);padding:0 var(--sp-4);cursor:pointer}
-.dd li+li{border-top:1px solid var(--soft)}
-.dd li.act{background:var(--soft)}
-.dd li[aria-selected=true]{font-weight:600;box-shadow:inset 2px 0 0 var(--navy)}
-.dd li svg{width:var(--sp-4);height:var(--sp-4);flex:none}
-.hero .dd{background:var(--navy-2);border-color:rgba(255,255,255,.16);box-shadow:0 16px 40px rgba(0,0,0,.45);color:var(--ivory)}
-.hero .dd li+li{border-top-color:rgba(255,255,255,.06)}
-.hero .dd li.act{background:rgba(255,255,255,.06)}
-.hero .dd li[aria-selected=true]{box-shadow:inset 2px 0 0 var(--ivory)}
+/* the list: words on the page's own colour (set from the page by app-public.js), so it reads as text, not a box */
+.dd{position:absolute;left:0;right:0;top:100%;z-index:30;padding:var(--sp-2) 0 var(--sp-3);list-style:none;max-height:calc(var(--control) * 7);overflow:auto;overscroll-behavior:contain;
+  background:var(--soft);font-size:var(--fs-md);line-height:var(--lh-md);font-weight:400;letter-spacing:0;text-transform:none;color:var(--mut);animation:ddin var(--link-fade) ease-out}
+@keyframes ddin{from{opacity:0;transform:translateY(calc(var(--sp-1) * -1))}to{opacity:1;transform:none}}
+.dd li{display:flex;align-items:center;min-height:var(--control-sm);padding:0;cursor:pointer;transition:color var(--link-fade) ease-out}
+.dd li span{background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:0 100%;background-size:0 var(--link-line);transition:background-size var(--link-draw) var(--link-ease)}
+.dd li.act{color:var(--navy)}
+.dd li[aria-selected=true]{color:var(--navy)}
+.dd li[aria-selected=true] span{background-size:100% var(--link-line)}
+.dd li svg{display:none}
+.hero .dd{color:rgba(233,227,216,.7)}
+.hero .dd li.act,.hero .dd li[aria-selected=true]{color:var(--ivory)}
+@media(prefers-reduced-motion:reduce){.dd{animation:none}.dd li span,select[aria-haspopup]{transition:none}}
+
+/* BA-0017 (rebuilt 7 Nov 2026): the On/Off switch beside a page heading. It says its state in words too (not colour alone). */
+.switch{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--control-sm);padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:600;cursor:pointer}
+.switch-track{position:relative;width:var(--sp-7);height:var(--sp-5);border-radius:var(--radius-pill);background:var(--line);transition:background-color var(--link-fade) ease-out}
+.switch-track::after{content:"";position:absolute;top:var(--sp-1);left:var(--sp-1);width:calc(var(--sp-5) - var(--sp-2));height:calc(var(--sp-5) - var(--sp-2));border-radius:50%;background:var(--white);box-shadow:0 1px 2px rgba(var(--shade),.3);transition:transform var(--link-draw) var(--link-ease)}
+.switch[aria-checked=true] .switch-track{background:var(--navy)}
+.switch[aria-checked=true] .switch-track::after{transform:translateX(calc(var(--sp-7) - var(--sp-5)))}
+.switch:hover .switch-track{background:var(--mut)}
+.switch[aria-checked=true]:hover .switch-track{background:var(--navy-2)}
+.switch:disabled{cursor:wait;opacity:.6}
+@media(prefers-reduced-motion:reduce){.switch-track,.switch-track::after{transition:none}}
