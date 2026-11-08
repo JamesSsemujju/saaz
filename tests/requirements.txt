@@ -5,4 +5,3 @@ playwright==1.63.0
 Pillow==13.0.0
 ruff==0.16.9
 pip-audit==2.10.1
-actionlint-py==1.7.12.25

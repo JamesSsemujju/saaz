@@ -14,6 +14,8 @@ on:
   schedule:
     - cron: "41 0 * * *"   # 03:41 in Kampala, the quietest hour
   workflow_dispatch:
+env:
+  PIP_ONLY_BINARY: ":all:"   # ready-made Python packages only (see ci.yml)
 permissions:
   contents: read
 jobs:
@@ -30,8 +32,8 @@ jobs:
         run: |
           [ -n "$DB_URL" ] || { echo "::error::Add the SUPABASE_DB_URL secret (see the top of backup.yml)."; exit 1; }
           [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::Add the BACKUP_PASSPHRASE secret (see the top of backup.yml)."; exit 1; }
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - name: Install Postgres 17 tools and the local stack
         run: |

@@ -16,6 +16,8 @@ on:
       ref:
         description: "Commit id or tag to publish (rollback). Leave empty for the latest main."
         required: false
+env:
+  PIP_ONLY_BINARY: ":all:"   # ready-made Python packages only (see ci.yml)
 permissions:
   contents: read
   pages: write
@@ -32,11 +34,11 @@ jobs:
       stamp: ${{ steps.stamp.outputs.stamp }}
       sha: ${{ steps.stamp.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.inputs.ref || github.event.workflow_run.head_sha || 'main' }}
           fetch-depth: 1
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
       - name: Build stamp (commit date and id, shown on Build Assistant notes and checked after publishing)
         id: stamp
@@ -71,7 +73,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Check the live site serves this build
         run: python3 tools/ci/live_check.py --expect-build "${{ needs.build.outputs.stamp }}" --wait 300
       - name: If this fails

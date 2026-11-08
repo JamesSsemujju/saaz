@@ -52,6 +52,8 @@ Full run in this workspace, 8 Nov 2026: 63 suite runs, 2,342 checks, 0 failed, 3
 
 Everything is free: GitHub Actions, GitHub Pages, apt.postgresql.org, PyPI, npm. No new paid service.
 
+First run on GitHub, 8 Nov 2026: failed before any check, while installing. The pip package `actionlint-py` has no ready-made build, so installing it downloads actionlint from GitHub, and that download timed out (HTTP 504). Fixed at the cause: CI now gets every outside tool (deno, actionlint, PostgREST) through `tools/ci/fetch.sh`, which retries and checks a pinned checksum, and pip installs only ready-made builds (`PIP_ONLY_BINARY`). GitHub's own actions were moved to their Node 24 versions (checkout v5, setup-python v6, setup-node v5; Likely, confirmed only when the next run starts them).
+
 ## 3. Standing rules for every change
 
 1. Read the existing code and what depends on it before changing it.

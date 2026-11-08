@@ -16,24 +16,25 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
   PYTHON_VERSION: "3.13"
+  # Python packages only as ready-made builds: a package that builds itself during install can download things and fail on a
+  # network hiccup (actionlint-py did, 8 Nov 2026), and it runs code we haven't pinned. pip refuses those now.
+  PIP_ONLY_BINARY: ":all:"
   NODE_VERSION: "22"
-  DENO_VERSION: "2.1.4"
 jobs:
   static:
     name: Static gate
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: tests/requirements.txt }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: "${{ env.NODE_VERSION }}" }
       - name: Install tools
         run: |
           python -m pip install -q -r tests/requirements.txt
-          curl -fsSL -o /tmp/deno.zip "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-x86_64-unknown-linux-gnu.zip"
-          sudo unzip -oq /tmp/deno.zip -d /usr/local/bin
+          bash tools/ci/tools.sh
       - name: Static gate
         run: bash tools/ci/static.sh
 
@@ -51,8 +52,8 @@ jobs:
       SAAZ_LOGS: ${{ github.workspace }}/../logs
       PG_BIN: /usr/lib/postgresql/17/bin
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: tests/requirements.txt }
       - name: Install the stack
         run: |
