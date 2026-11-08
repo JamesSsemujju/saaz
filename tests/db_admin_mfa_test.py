@@ -1,5 +1,5 @@
 """Tests for part 10: admin access needs the pinned authenticator, used in this session, in the last 12 hours. Fresh database."""
-import json, time, psycopg2, subprocess, os
+import json, time, psycopg2, os
 conn = psycopg2.connect(host="/var/tmp/saazpg", port=5433, user="postgres", dbname="sb"); conn.autocommit = True; cur = conn.cursor()
 ok = bad = 0
 def su(q, a=()): cur.execute("reset role; select set_config('request.jwt.claims','',false)"); cur.execute(q, a or None); return cur.fetchall() if cur.description else None

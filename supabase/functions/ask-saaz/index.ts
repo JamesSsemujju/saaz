@@ -32,7 +32,10 @@ const SORTS = ["newest", "price_asc", "price_desc", "mileage", "year_desc"];
 // The model's answer crosses a trust boundary: keep only known keys, sane types and ranges
 export function clean(f: unknown): Filters {
   const o = (f && typeof f === "object" ? f : {}) as Record<string, unknown>, out: Filters = {};
-  for (const k of TEXT) if (typeof o[k] === "string" && o[k] && (o[k] as string).length <= 60) out[k] = (o[k] as string).trim();
+  for (const k of TEXT) {  // 8 Nov 2026: trimmed first, so a blank answer ("  ") is no filter instead of an empty one
+    const s = typeof o[k] === "string" ? (o[k] as string).trim() : "";
+    if (s && s.length <= 60) out[k] = s;
+  }
   for (const k of NUM) {
     const n = Math.round(Number(o[k]));
     if (Number.isFinite(n) && n > 0 && n < 1e11) out[k] = n;

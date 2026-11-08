@@ -9,7 +9,10 @@ The system audit, module inventory, workflows, data model, roles, email findings
 1. Edit files in `src/`.
 2. Run `python3 build.py`. It needs Python 3.8+ only and fails on any unknown placeholder or broken internal link.
 3. Commit `src/` and `docs/`.
-4. In GitHub, go to Settings, then Pages, and set the source to `main` and the `/docs` folder (one time only).
+4. Publishing (8 Nov 2026): GitHub Actions publishes, and only after CI passes. One time: Settings, Pages, Source: "GitHub Actions" (was `main` /docs). Roll back from Actions, Deploy, Run workflow.
+
+## Engineering standard (8 Nov 2026)
+CI on every push, gated deploy with a live check, rollback, nightly encrypted backups with a restore drill, schema drift check, monitoring every 3 hours, performance budgets. Rules for every change and the runbooks: `project-docs/Saaz_EngineeringStandard_2026-11-08.md`. Fast local gate: `bash tools/ci/static.sh`. Suites: `python3 tests/run_suites.py --all`.
 
 ## Shipping from the terminal (added 17 Oct 2026)
 - One time: `xcode-select --install`, then `git clone https://github.com/JamesSsemujju/saaz.git ~/Desktop/Saaz/saaz`. The first push asks for your GitHub username and a personal access token, and macOS Keychain saves them.
@@ -26,10 +29,10 @@ SMS through Africa's Talking: outbox, message settings, mobile check by code, ch
 ## Continuity (5 Nov 2026)
 Header in the HTML, no footer jump, Back keeps your place, area code loaded when needed, photo fade-in, prefetch on touch, press state: project-docs/Saaz_Continuity_2026-11-05.md
 
-## Open marketplace and Build Assistant for staff (6 Nov 2026; not live yet)
+## Open marketplace and Build Assistant for staff (6 Nov 2026; database live 7 Nov)
 Parts 26 and 27, see `project-docs/Saaz_OpenMarketplace_2026-11-06.md`. Part 26: cars can go live marked Not inspected once Saaz approves them; buyers can ask for a Saaz inspection; reports stay on the car, pass or fail. Switch: Admin, Settings, `open_market` (off when run). Part 27: the whole Saaz team uses the Build Assistant; staff requests wait for an admin's approval.
 
-## Ask Saaz (7 Nov 2026; not live yet)
+## Ask Saaz (7 Nov 2026; database live, Edge Function live but older than the repo)
 Part 28 and the Edge Function ask-saaz: buyers describe the car they want in their own words; a Claude model turns it into filters; the database finds the cars; nothing exact gives similar cars; then "Ask Saaz to import it". See `project-docs/Saaz_AskSaaz_2026-11-07.md`.
 
 ## Structure

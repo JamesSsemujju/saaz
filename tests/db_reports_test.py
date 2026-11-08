@@ -123,7 +123,7 @@ check("days to first enquiry uses the first offer ever (L1: 5 days)", float(r1["
 check("days to sold (L3: 8 days)", float(rows[ref[L3]]["days_to_close"]) == 8.0)
 check("days to removed (L7: 26 days)", float(rows[ref[L7]]["days_to_close"]) == 26.0)
 r2 = rows[ref[L2]]
-med = hand(f"select percentile_cont(0.5) within group (order by price) from listings where make='Toyota' and model='Premio' and status in ('live','reserved','sold')")
+med = hand("select percentile_cont(0.5) within group (order by price) from listings where make='Toyota' and model='Premio' and status in ('live','reserved','sold')")
 check("price vs similar cars: L2 against the median of the Premio pool (32m)", float(r2["similar_median"]) == round(med) and float(r2["price_vs_similar"]) == round((45000000 / med - 1) * 100, 1), (r2["similar_median"], med))
 check("the reason is visible: dear, 2 photos, short description", "above similar" in r2["reason"] and "2 photos" in r2["reason"] and "Short description" in r2["reason"], r2["reason"])
 check("no reason shown when nothing stands out (L4)", rows[ref[L4]]["reason"] is None, rows[ref[L4]]["reason"])

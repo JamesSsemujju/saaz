@@ -5,7 +5,7 @@ the request carries the key, the model, low effort, one forced tool call and the
 model's filters are cleaned before they reach the database; nothing exact -> the similar filters run and it says so;
 follow-ups send the history and the last filters; a model that refuses forcing is asked again; a failing model gives a
 plain message; caps answer 429; Saaz's own time (everything but the model) stays small. Prints the timings."""
-import json, os, subprocess, sys, time, threading, base64, hmac, hashlib, urllib.request, psycopg2
+import json, os, subprocess, time, threading, base64, hmac, hashlib, urllib.request, psycopg2
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 HERE = os.path.dirname(os.path.abspath(__file__)); FN = os.path.join(HERE, "..", "supabase", "functions", "ask-saaz", "index.ts")
 DENO = os.environ.get("DENO", "deno")

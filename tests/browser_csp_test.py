@@ -1,8 +1,8 @@
 """The security policy on every page: nothing the site needs is blocked, outside scripts are, and Saaz won't run in a frame.
 Run after tests/stack/sync.sh, with the local stack up (site on :8777)."""
-import pathlib, sys
+import os, pathlib, sys
 from playwright.sync_api import sync_playwright
-SITE = "http://localhost:8777/saaz/"; ROOT = pathlib.Path("/home/claude/stk/srv/saaz")
+SITE = "http://localhost:8777/saaz/"; ROOT = pathlib.Path(os.environ.get("SAAZ_TEST", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sbtest")), "srv", "saaz")
 ok = bad = 0
 def check(n, c, x=""):
     global ok, bad

@@ -103,6 +103,7 @@ class H(BaseHTTPRequestHandler):
                 for k in [k for k, v in SESS.items() if v[0] == c["sub"]]: SESS.pop(k, None)
             return self.send(204, b"")
         if p.startswith("/auth/v1/recover"): return self.send(204, b"")
+        if p.startswith("/auth/v1/health"): return self.send(200, {"name": "GoTrue", "description": "local stand-in"})  # like Supabase (live check)
         self.send(404, {"msg": "not found"})
     def mfa(self, method, p, data):
         c = self.claims(); uid, sid = c.get("sub"), c.get("session_id")

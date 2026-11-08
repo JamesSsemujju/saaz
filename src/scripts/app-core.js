@@ -281,7 +281,7 @@
   };
   // Inspection status words for people (the database says draft for "in progress")
   S.inspStatus = function (st) { return { requested: "Requested", draft: "In progress", issued: "Completed", superseded: "Completed, replaced by a newer report", cancelled: "Cancelled", void: "Void" }[st] || S.label(st); };
-  S.inspChip = function (st) { var cls = { requested: "awaiting_review", draft: "in_play", issued: "issued", superseded: "issued", cancelled: "cancelled", void: "void" }[st] || st; return "<span class='chip s-" + cls + "'>" + S.esc(S.inspStatus(st)) + "</span>"; };
+  S.inspChip = function (st) { var cls = { requested: "awaiting_review", draft: "in_play", issued: "issued", superseded: "issued", cancelled: "cancelled", void: "void" }[st] || st; return "<span class='chip s-" + S.esc(cls) + "'>" + S.esc(S.inspStatus(st)) + "</span>"; };
   // A plain table, or one row saying "Nothing here." (Admin, Promotions, Outbox)
   S.table = function (head, rows) {
     return "<div class='tablewrap'><table class='tbl'><thead><tr>" + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" +

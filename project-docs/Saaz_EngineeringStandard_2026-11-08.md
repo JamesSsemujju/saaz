@@ -1,0 +1,216 @@
+# Saaz engineering standard
+
+8 Nov 2026. Permanent. Applies to every change to Saaz, by James, Allan or any AI agent. CLAUDE.md points here.
+
+Goal: change Saaz confidently. Every change is checked by machines before it reaches people, a bug gets a test so it can't come back, a release can be rolled back in a minute, and the data can be restored.
+
+Labels: Certain (checked, source named), Likely, Guess.
+
+## 1. Where Saaz stood on 8 Nov 2026 (before this change)
+
+| Area | Found | Source |
+|---|---|---|
+| Tests | 47 test files plus audits and studies: database rules, API over HTTP, Edge Functions in Deno, browser journeys at phone and laptop widths, pentest, scale study. Strong. All run by hand on the local stack | tests/README.md (Certain) |
+| CI/CD | None. No `.github/` folder. `ship.sh` builds and pushes straight to `main`; GitHub Pages publishes whatever is pushed | tools/ship.sh, repo (Certain) |
+| Unit tests | None for browser code or Edge Function logic | repo (Certain) |
+| Lint, types | None automated. First lint run found 15 issues, one a real crash (`os` missing in browser_csp_test.py) | ruff, 8 Nov (Certain) |
+| Dependencies | No pinned Python versions, no lockfile. Pillow 12.3.0 had 39 known vulnerabilities (used by tools and tests only, not the site) | pip-audit, 8 Nov (Certain) |
+| Security scanning | Manual pentests (7 Nov) and Supabase advisor checks. No secret scan, no dependency audit | project-docs (Certain) |
+| Monitoring | None. Nobody is told if the site or database goes down | (Certain) |
+| Client errors | Shown to the person and printed to the browser console only. Not collected anywhere | app-core.js S.friendly (Certain) |
+| Backups | None. The Supabase organisation is on the Free plan, which has no automatic backups | Supabase connector `get_organization` plan "free"; Supabase docs, Database Backups (Certain) |
+| Photos | Not in any backup (Storage files sit outside the database) | Supabase docs (Certain) |
+| Rollback | Only by hand with git | (Certain) |
+| Environments | Local stack (tests) and live. No staging | (Certain) |
+| Live database vs repo | Matches exactly: 216 functions (code compared without comments), 488 columns, 27 row-security rules. Part 29 is live | read-only queries, 8 Nov 06:00 UTC (Certain) |
+| Live Edge Functions vs repo | Behind. `ask-saaz` live is version 1 from 7 Nov, before the pentest fix: it still trusts the first forwarded address, so someone can dodge the Ask Saaz caps (cost risk). `invite-user` live imports `supabase-js@2` unpinned and allows any origin | Supabase connector `get_edge_function` (Certain) |
+| Postgres version | Local tests on 16, live on 17.11 | `get_project`, psql (Certain) |
+| Performance | Scale study: the car list downloads every live car; slow past about 1,000 cars | Saaz_ScaleStudy_2026-11-05.md (Certain) |
+| Advisor | Leaked password protection off. 3 report helpers without fixed search_path (on purpose, part 21). Definer functions callable by visitors: all 29 are on the agreed list in db_security_test | Supabase advisor, 8 Nov (Certain) |
+
+## 2. What is in place now
+
+```
+push / pull request ──► CI (.github/workflows/ci.yml)
+                          1. Static gate (tools/ci/static.sh, ~3 min)
+                             pinned packages, npm lockfile, vendored versions, ruff, JS parse + deno lint,
+                             Edge Function lint + type check, workflow lint, every DB part tested, secret scan,
+                             pip-audit + npm audit, unit tests (node + deno), production build + link check,
+                             docs/ matches src/, weight budgets, security policy on every page
+                          2. Six test groups in parallel on Postgres 17 (tests/run_suites.py)
+                             db · edge · browser-a · browser-b · browser-c · audit (perf + overflow)
+main passes CI ──────► Deploy (.github/workflows/deploy.yml)
+                          build that exact commit (stamp = commit date + id) → GitHub Pages
+                          → live check: site serves that stamp, pages and assets load, HTTPS, database answers
+every 3 hours ───────► Monitor (monitor.yml): the same live check. A failure emails James
+every night ─────────► Backup (backup.yml): encrypted dump → kept 30 days → restore drill → schema drift
+```
+
+Full run in this workspace, 8 Nov 2026: 63 suite runs, 2,342 checks, 0 failed, 37 minutes (plus the overflow audit: 0 problems). Two suites needed fixing on the way: `browser_custom_audience_test` read a result after a fixed 1.3 s wait and failed now and then on a busy machine (now waits for the result), and `text_overflow_audit` needs the flow's accounts (now prepared first). The static gate passes; locally the docs/ check is skipped because this copy's git history is older than the files.
+
+`ship.sh` runs a quick gate first (build, budgets, secrets, vendored versions; needs only python3) and refuses to commit if it fails.
+
+Everything is free: GitHub Actions, GitHub Pages, apt.postgresql.org, PyPI, npm. No new paid service.
+
+## 3. Standing rules for every change
+
+1. Read the existing code and what depends on it before changing it.
+2. Write down the business rule being changed (in the part's header, the function's comment or the doc).
+3. Make the change.
+4. Unit tests for logic: `tests/unit/*.test.mjs` (browser helpers, jsdom) and `tests/unit_edge/` (Edge Function logic, Deno).
+5. Integration tests where parts meet: `tests/db_*` (database rules as each role), `tests/api_*` (over HTTP), `tests/edge_*`.
+6. Browser tests when a journey changes: `tests/browser_*`, at 390 and 1280 px. Check the data in the database, not just the screen.
+7. Run the related suites: `python3 tests/run_suites.py --only <words>`; before handing over, `--all`.
+8. Run the static gate: `bash tools/ci/static.sh`.
+9. Fix every failure. A change is not done while anything is red.
+10. Say what could not be checked and why, with its risk.
+
+Bugs: every fix comes with a test that fails on the old code and passes on the new one, dated in a comment. Then search for the same mistake elsewhere and fix those too (examples on 8 Nov: `inspChip` didn't escape its class like `chip` did; `clean()` kept a blank filter; the SQL side already handled it).
+
+Security changes: include a test that proves the wrong person is refused (database or API level, never only the page).
+
+Database changes: a new `supabase/marketplace_NN_*.sql` part, safe to run twice, added to `tests/stack/reset.sh`. The gate fails if a part isn't applied by the tests or listed with a reason. James runs it in the SQL Editor after review; nothing else writes to live.
+
+No new abstraction or refactor unless the change needs it.
+
+## 4. Tests
+
+### Layers
+
+| Layer | Where | Runs |
+|---|---|---|
+| Unit | tests/unit (node --test + jsdom), tests/unit_edge (deno test) | Static gate |
+| Database rules | tests/db_* | CI db |
+| API over HTTP | tests/api_*, tests/pentest_test.py | CI db |
+| Edge Functions | tests/edge_* (Deno, stand-ins for Anthropic and Africa's Talking) | CI edge |
+| Browser journeys | tests/browser_*, demo_journey.py | CI browser-a/b/c |
+| Performance | tests/browser_perf_test.py, db_reports_speed_test.py, budgets.py | CI audit, db, static |
+| Recovery | tools/backup/restore_drill.sh | Nightly |
+
+### Critical journeys and where they are proved
+
+| Journey | Suites |
+|---|---|
+| Seller sign-up and sign-in | browser_sell_test, browser_flow_test |
+| Listing submitted | browser_sell_test, browser_flow_test, db_marketplace_test |
+| Admin review and approval | browser_flow_test, browser_open_market_test, db_admin_listings_test |
+| Approved car appears for buyers | browser_flow_test, browser_open_market_test |
+| Buyer views a car, offers, deals | browser_flow_test, demo_journey, browser_ask_saaz_test |
+| Inspection requested and assigned | db_inspections_test, browser_flow_test, browser_open_market_test |
+| Inspector completes the inspection | browser_flow_test, demo_journey |
+| Report generated and opened by the right people | db_inspections_test, db_marketplace_test, browser_flow_test |
+| Each role sees only its own (seller, buyer, inspector, garage, admin) | db_security_test, api_security_test, db_access_test, pentest_test, demo_journey |
+| Sign out, expired and revoked sessions, sign-out in another tab | browser_session_test (new) |
+
+### Not covered by automation (and the risk)
+
+- Real email delivery and real Supabase Auth. The stack uses a stand-in. Risk: an Auth setting change breaks sign-up unseen. Check after each Auth change by signing up on the live site.
+- Real Storage policies. Stand-in table with Supabase's columns. Risk: low; the policies are the same SQL.
+- Real Anthropic and Africa's Talking APIs. Stand-ins check the request shape. Risk: an API change; the live check confirms Ask Saaz is deployed but never asks it (it costs money).
+- Visual changes. Failing browser tests save screenshots in CI; there is no pixel-by-pixel baseline yet (next steps).
+- Postgres 17 locally: this workspace can only run 16. CI runs 17 like live. Until the first CI run passes, 17 is unproved (Likely fine: no version-specific SQL found).
+
+## 5. Performance budgets
+
+| What | Budget | Measured 8 Nov | Where |
+|---|---|---|---|
+| First visit to the app (gzip) | 110 KB | 95.9 KB | tools/ci/budgets.py |
+| Any one Saaz script (gzip) | 25 KB | 21.3 KB max | budgets.py |
+| Styles (gzip) | 27 KB | 23 KB | budgets.py |
+| Any image / video / page | 200 KB / 700 KB / 30 KB | 159 / 624 / 20 KB | budgets.py |
+| Car list API, 500 cars | 250 ms | 39 ms | browser_perf_test |
+| Ask Saaz search and catalogue | 120 ms | 3 ms | browser_perf_test |
+| Admin, Cars list | 400 ms | 24 ms | browser_perf_test |
+| Phone (4x CPU, 6.4 Mbit/s): home shows cars | 4.5 s | 2.4 s | browser_perf_test |
+| Phone: Largest Contentful Paint, home | 4.0 s | 2.6 s | browser_perf_test |
+| Phone: layout shift | 0.1 | 0.0 | browser_perf_test, browser_continuity_test |
+| Phone: Buy cars from a link, 500 cars | 4.5 s | 2.1 s | browser_perf_test |
+| Phone: bytes for Buy cars (local, uncompressed) | 1,100 KB | 921 KB | browser_perf_test |
+| Admin module switch, slowest | 1.5 s | 31 ms | browser_perf_test |
+| Each report, 20,000 cars | 2 s | 1.76 s | db_reports_speed_test |
+| Live: any page, asset or API answer | 3 s | not measured here (proxy) | live_check.py |
+
+A budget is raised only on purpose, in the same change, with the reason in the commit. A slowdown is fixed at its cause, not covered with a spinner. Known debt: the car list downloads every car (Scale study); fix before about 1,000 live cars.
+
+## 6. Security in the pipeline
+
+- Secrets: `tools/ci/secret_scan.py` on every change and on the built site. Only a token whose role is `anon` may be committed. Proven to catch a planted service key, Anthropic key and database password (8 Nov).
+- Dependencies: exact pins (`tests/requirements.txt`, `tests/unit/package-lock.json`); `pip-audit` and `npm audit` must be clean. The vendored `supabase.js` and `qrcode.min.js` are pinned in package.json so the audit covers what is shipped; `vendor_check.py` keeps them in step.
+- Authorization: proved server-side by db_security_test, api_security_test, pentest_test (every function as visitor, buyer, seller, other garage). Never by hiding buttons.
+- Injection and XSS: browser_xss_test, browser_pentest_test; `S.esc` and `S.safeHref` unit-tested.
+- Rate limits: api_rate_limit_test (including forged addresses, part 29).
+- Uploads: db_security_test (own folder, names, 300 per account), part 22 limits.
+- HTTPS and headers: live_check (http goes to https); the security policy is on every page (static gate, browser_csp_test). GitHub Pages can't send headers, so the policy is a meta tag and the app refuses to run in a frame.
+- Production config: live_check fails if the live config points at a test stack.
+
+## 7. Release gates
+
+A release reaches people only when all hold. Deploy enforces the first five; the rest are checked by the person shipping.
+
+1. Static gate passed (lint, types, unit tests, build, budgets, secrets, no known vulnerabilities).
+2. Every test group passed on Postgres 17, including the critical journeys.
+3. Production build of that exact commit.
+4. Published by Deploy, never by hand.
+5. Live check after publishing passed (right build, pages, assets, HTTPS, database).
+6. Last night's Backup run is green (backup taken and restored).
+7. Any database part in the release has been run in the SQL Editor, and the next Backup run's drift check is clean.
+8. Any Edge Function change has been deployed (until drift for functions is automated, Claude checks with the read-only connector).
+
+A check that cannot run is reported with the reason and the risk left. A failed or skipped check is never reported as passed.
+
+## 8. Runbooks
+
+### Ship
+`bash ~/Desktop/Saaz/saaz/tools/ship.sh`. Quick gate, then commit and push. Watch Actions: CI, then Deploy. Done when Deploy is green.
+
+### Roll back the site (about a minute)
+GitHub, Actions, Deploy, Run workflow, ref = the last commit whose Deploy was green (shown on its run). It publishes that version without touching `main`. Then fix forward and ship again.
+
+### Roll back a database part
+Each part is written to be safe to re-run; a part that changes a function is undone by running the previous definition (the earlier part that created it, or a `marketplace_NN_rollback_*.sql` written for the occasion and tested locally first). Never edit live by hand: it shows up as drift.
+
+### A deploy failed
+1. Open the failed run, read the first FAIL line. CI keeps logs and screenshots (Artifacts, 14 days).
+2. Reproduce locally: `python3 tests/run_suites.py --only <suite>`.
+3. If the live site is affected, roll back first, then fix.
+4. Add the test that would have caught it.
+
+### Restore the database (disaster or a bad data change)
+1. Stop the damage: switch the affected feature off in Admin settings if it has a switch.
+2. Download the backup from GitHub, Actions, Backup, the run before the damage, Artifacts (saaz-db-*).
+3. Prove it first: `BACKUP_PASSPHRASE=… bash tools/backup/restore_drill.sh <folder>` on the local stack.
+4. One table or a few rows: decrypt, `pg_restore --data-only -t <table>` into a scratch database, copy the rows needed in the SQL Editor. James approves in a live conversation.
+5. Whole database: create a new Supabase project, restore accounts (`auth.dump`, tables and rows), then the app (`app.dump`), then the account triggers and policies, in the order restore_drill.sh uses. Point `src/data/site.json` at it, ship. Photos are not in the backup (see risks).
+
+### Something is down
+Monitor emails on failure. Check status.supabase.com and githubstatus.com. If it is Saaz's own change, roll back.
+
+## 9. Environments
+
+| | Development and test | Production |
+|---|---|---|
+| Database | Local Postgres from the parts (CI and this workspace) | Supabase project dkxyvlkhpnajbpethwqb |
+| Site | Local copy, pointed at the stand-ins | GitHub Pages |
+| Data | Made up by each test, fresh per suite | Real |
+
+Tests never touch production. Production is only read (backup, drift, live check). There is no staging copy of Supabase; a second free Supabase project could be one (decision for James).
+
+## 10. Risks, in order
+
+1. No backup exists until the Backup secrets are added (Certain). The Free plan has none.
+2. Until Pages is switched to GitHub Actions, a push still goes live without CI (Certain).
+3. Live Edge Functions are older than the repo: ask-saaz without the address fix (cost of Ask Saaz can be pushed up), invite-user with an unpinned library and any-origin calls (Certain).
+4. Photos are not backed up (Certain). Next step: a nightly copy of the car-photos bucket.
+5. Errors people hit in the browser are not collected (Certain). Next step: part 30, a small error log with a rate limit (needs James's approval).
+6. The car list slows past about 1,000 live cars (Certain, Scale study).
+7. Leaked password protection is off (Certain, advisor).
+8. Free projects can be paused after a week without activity (Likely, Supabase policy). The nightly Backup reads the database, which Likely counts as activity.
+9. Postgres 17 not yet proved by a CI run (Certain it is unproved).
+
+## 11. What James does once (in this order)
+
+1. Ship this zip with `ship.sh` (it carries `.github/`).
+2. GitHub repo, Settings, Pages, Build and deployment, Source: GitHub Actions.
+3. Settings, Secrets and variables, Actions: add `SUPABASE_DB_URL` (Supabase, Connect, Session pooler string with the password) and `BACKUP_PASSPHRASE` (invent one; keep it in your password manager). Then Actions, Backup, Run workflow, and check it goes green.
+4. Redeploy `ask-saaz` and `invite-user` from `supabase/functions/*/index.ts`.
+5. Supabase, Authentication, Passwords: turn on leaked password protection.

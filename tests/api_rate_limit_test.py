@@ -44,4 +44,8 @@ k.execute("select max_hits from request_limits where path='*'"); check("a genera
 check("visitors can't read the limits or the hits", req("GET", "/request_hits")[0] in (401, 403) and req("GET", "/request_limits")[0] in (401, 403))
 check("visitors can't clear their own hits", req("DELETE", "/request_hits?who=not.is.null")[0] in (401, 403))
 k.execute("select count(*) from request_hits where who like 'ip:%%'"); check("visitors are counted by address", k.fetchone()[0] >= 61)
+# Part 29 (pentest, 7 Nov 2026): a made-up first forwarded address on each request doesn't get round the limit;
+# the address the proxy adds last is the one counted
+codes = [req("POST", "/rpc/lookup_inspection", {"p_id": "SZR-2026-%06d" % i}, ip="10.66.%d.%d, 198.18.0.77" % (i // 200, i % 200))[0] for i in range(61)]
+check("a forged first forwarded address on each request is still limited (61st refused)", codes[:60] == [200] * 60 and codes[60] == 429, codes[55:])
 print(f"\n{ok} passed, {bad} failed"); sys.exit(1 if bad else 0)

@@ -23,7 +23,6 @@ How it fits together:
 The build stops with an error on any unknown {{placeholder}}, broken internal link, or size not taken from tokens.css.
 """
 import base64, hashlib, html, json, re, shutil, sys
-from datetime import date
 from pathlib import Path
 MONO = ' class="mono"'
 
@@ -36,7 +35,7 @@ SELLER_FOOT = ["sell", "garages", "partners"]
 # Assumption: price and year bands for browsing. Edit here.
 PRICE_BANDS = [("Under 20m", 0, 19999999), ("20m to 40m", 20000000, 39999999), ("40m to 70m", 40000000, 69999999), ("70m to 100m", 70000000, 99999999), ("Over 100m", 100000000, None)]
 YEAR_BANDS = [("2010 and older", 0, 2010), ("2011 to 2014", 2011, 2014), ("2015 to 2017", 2015, 2017), ("2018 and newer", 2018, None)]
-BUILD_STAMP = __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M")  # shown with Build Assistant comments as the version they were made on
+BUILD_STAMP = __import__("os").environ.get("SAAZ_BUILD_STAMP") or __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M")  # CI sets it to the commit (date and id)  # shown with Build Assistant comments as the version they were made on
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 def load(p): return json.loads((SRC / p).read_text(encoding="utf-8"))
@@ -149,7 +148,6 @@ def build_site(out, base, cars, preview):
     def photo(c, cls="car-photo", tag=True):
         inner = (f'<img src="{base}assets/img/cars/{esc(c["photos"][0])}" alt="" loading="lazy" decoding="async">' if c["photos"]
                  else '<svg class="ph" aria-hidden="true"><use href="#i-carside"/></svg><span class="phl">Photo from the inspection</span>')
-        n = len(c["inspection"]["findings"])
         return f'<div class="{cls}">{inner}{sample_tag}</div>'
 
     def name(c): return f'{c["year"]} {c["make"]} {c["model"]}'

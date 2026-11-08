@@ -11,7 +11,7 @@ Rules checked at each width:
   at 430 px and below every control is at least 44 px tall;
   home: the search is on the first screen; listing: price and contact are within two screens.
 """
-import sys, json
+import sys
 from playwright.sync_api import sync_playwright
 SITE, REF, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 WIDTHS = [360, 390, 430, 768, 1024, 1280, 1440]

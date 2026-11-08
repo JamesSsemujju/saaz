@@ -1,0 +1,8 @@
+# Python packages for the build, tools and tests. Exact versions, so CI and every laptop run the same thing.
+# Checked for known vulnerabilities by pip-audit in CI (tools/ci/static.sh). Upgrade on purpose, one at a time, with a full CI run.
+psycopg2-binary==2.9.13
+playwright==1.63.0
+Pillow==13.0.0
+ruff==0.16.9
+pip-audit==2.10.1
+actionlint-py==1.7.12.25

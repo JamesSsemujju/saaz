@@ -1,0 +1,16 @@
+{
+  "name": "saaz",
+  "private": true,
+  "description": "Tooling only: the site has no npm dependencies at run time. jsdom runs the browser-code unit tests. The two vendored entries pin the exact versions copied into src/scripts (and imported by the Edge Functions), so npm audit checks them for known vulnerabilities; tools/ci/vendor_check.py keeps them in step.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test:unit": "node --test \"*.test.mjs\""
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "@supabase/supabase-js": "2.50.0",
+    "qrcodejs": "1.0.0"
+  }
+}

@@ -1,0 +1,2 @@
+# Differences between live and the repo that are known and accepted, one name per line as schema_drift.py prints it.
+# Remove a line as soon as the matching part is run live, so the check guards it again.

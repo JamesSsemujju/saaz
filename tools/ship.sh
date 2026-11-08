@@ -1,5 +1,8 @@
 #!/bin/bash
 # ship.sh: put the newest Saaz zip into the repo (folders mirrored: removed files go too), build, check, and push.
+# 8 Nov 2026 (engineering standard): a quick gate runs before anything is committed (build, links, weight budgets, secrets,
+# vendored versions; needs only python3). Pushing starts CI on GitHub; the live site changes only after CI passes
+# (.github/workflows/deploy.yml). Watch it under the repo's Actions tab.
 # Working folder: /Users/james/Desktop/Saaz (zips go here, the repo is saaz/ inside it).
 # Usage (from anywhere):  bash ~/Desktop/Saaz/saaz/tools/ship.sh
 # Optional: SAAZ_REPO=/path/to/saaz  SAAZ_ZIP=/path/to/file.zip
@@ -25,18 +28,26 @@ unzip -oq "$ZIP" -d "$TMP"
 for need in build.py src/data/site.json src/scripts/app-core.js supabase/marketplace_1_tables.sql tests/README.md; do
   [ -f "$TMP/$need" ] || { echo "This zip is not the whole project ($need is missing). Nothing was changed. Ask for a full zip."; exit 1; }
 done
-for d in src supabase tools tests project-docs brand; do
+for d in src supabase tools tests project-docs brand .github; do
   if [ -d "$TMP/$d" ]; then rm -rf "${REPO:?}/$d"; cp -R "$TMP/$d" "$REPO/$d"; fi
 done
-for f in build.py README.md CLAUDE.md; do if [ -f "$TMP/$f" ]; then cp "$TMP/$f" "$REPO/$f"; fi; done
+for f in build.py README.md CLAUDE.md ruff.toml .gitignore; do if [ -f "$TMP/$f" ]; then cp "$TMP/$f" "$REPO/$f"; fi; done
 python3 build.py
-git add -A docs src supabase tools tests project-docs brand build.py README.md $( [ -f CLAUDE.md ] && echo CLAUDE.md )
+# Quick gate: refuse to commit anything that fails it. CI on GitHub runs the full gate and every test suite after the push.
+gate_ok=1
+python3 tools/ci/budgets.py || gate_ok=0
+python3 tools/ci/secret_scan.py || gate_ok=0
+python3 tools/ci/vendor_check.py || gate_ok=0
+if [ $gate_ok = 0 ]; then
+  git reset -q; echo "Quick gate failed (lines above). Nothing was committed or pushed. Send the message above to Claude."; exit 1
+fi
+git add -A docs src supabase tools tests project-docs brand .github build.py README.md $(for f in CLAUDE.md ruff.toml .gitignore; do [ -f "$f" ] && echo "$f"; done)
 
 if git diff --cached --quiet; then
   ahead=$(git rev-list --count origin/main..HEAD 2>/dev/null || echo 0)
   if [ "$ahead" -gt 0 ]; then
     echo "$ahead saved update(s) not on GitHub yet. Pushing now."
-    git push origin main && echo "Pushed. The site updates in about a minute."
+    git push origin main && echo "Pushed. CI is checking it now. With Pages set to GitHub Actions, the site updates only when CI passes (about 15 minutes, Actions tab)."
   else
     echo "Nothing changed. Nothing to push."
   fi
@@ -48,7 +59,7 @@ case "$answer" in [yY]|[yY][eE][sS]) answer=y;; esac
 if [ "$answer" = "y" ]; then
   git commit -q -m "Update from $(basename "$ZIP")"
   git push origin main
-  echo "Pushed. The site updates in about a minute."
+  echo "Pushed. CI is checking it now. With Pages set to GitHub Actions, the site updates only when CI passes (about 15 minutes, Actions tab)."
 else
   git reset -q
   echo "Not pushed. Files are unpacked in $REPO but not committed."

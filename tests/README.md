@@ -2,6 +2,29 @@
 
 These run against a local copy of the Saaz stack, never the live project.
 
+## Running them (8 Nov 2026)
+
+CI runs everything on every push (`.github/workflows/ci.yml`). By hand:
+
+```
+bash tools/ci/static.sh                       # fast gate: lint, types, unit tests, build, budgets, secrets, audits
+python3 tests/run_suites.py --list            # the plan: every suite, its group and arguments
+python3 tests/run_suites.py --group db        # one group: unit, db, edge, browser-a, browser-b, browser-c, audit
+python3 tests/run_suites.py --only flow,sell  # suites whose name contains a word
+python3 tests/run_suites.py --all             # everything (about 37 minutes here)
+```
+
+`run_suites.py` starts whatever part of the stack is down, gives each suite a fresh database (`stack/fresh.sh`), builds the site once for the browser groups, and fails a suite that crashes, prints no summary, or reports any failure. Logs: `$SAAZ_LOGS` (default /tmp/saaz-logs). On a new machine `tools/ci/setup_stack.sh` installs Postgres 17, PostgREST 12.2.3, Deno 2.1.4 and Chromium; `pip install -r tests/requirements.txt`; `cd tests/unit && npm ci`.
+
+Added 8 Nov 2026:
+
+| File | What it checks | Last result |
+|---|---|---|
+| `unit/core.test.mjs` | Browser helpers in jsdom: escaping, safe links, UGX, Kampala time, error wording (no database internals shown), work areas and code bundles, Admin mode needs an admin, inspection words, invites, tables | 14 passed (8 Nov 2026); caught inspChip not escaping its class |
+| `unit_edge/ask_saaz_test.ts` | ask-saaz `clean()` and `system()` in Deno | 5 passed; caught a blank filter kept as "" |
+| `browser_session_test.py <site>` | Sign in, sign out (token gone, every session ended, old refresh token refused, Back shows nothing), expired token refreshes quietly, a session ended on the server signs the page out, sign-out in another tab, buyer gets no Admin | 13 passed |
+| `browser_perf_test.py <site>` | Performance budgets at 500 cars: API times, slowed phone (home, Buy cars from a link, car page, LCP, layout shift, bytes), Admin module switching | 12 passed |
+
 | File | What it checks | Last result (17 Oct 2026) |
 |---|---|---|
 | `db_marketplace_test.py` | Every database rule: garages, listings, garage line, reviews, verify, offers, deals, access rules | 72 passed |

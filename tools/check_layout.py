@@ -75,7 +75,6 @@ def scan_cut_selectors(path):
     (on 19 Oct 2026 this turned every list link red for a month). Comments are blanked first."""
     out = []
     text = re.sub(r"/\*.*?\*/", lambda m: " " * len(m.group(0)), path.read_text(encoding="utf-8"), flags=re.S)
-    pos = 0
     for m in re.finditer(r"([^{}]*)\{", text):
         sel = m.group(1)
         if "@" in sel or ":" in sel.split(",")[-1] and sel.strip().endswith(")"): continue

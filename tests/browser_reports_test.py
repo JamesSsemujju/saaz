@@ -1,7 +1,7 @@
 """Browser test for Admin > Reports (slice 1) on the local stack, at one width.
 Usage: python3 tests/browser_reports_test.py <site url> <width>
 Needs the data from tests/db_reports_test.py (run it on a fresh database first; this test does not change report data)."""
-import sys, os, re, csv, io, json, time, base64, hashlib, hmac, struct, psycopg2
+import sys, os, re, csv, io, time, base64, hashlib, hmac, struct, psycopg2
 from playwright.sync_api import sync_playwright
 SITE, W = sys.argv[1], int(sys.argv[2])
 db = psycopg2.connect(host="/var/tmp/saazpg", port=5433, user="postgres", dbname="sb"); db.autocommit = True; cur = db.cursor()

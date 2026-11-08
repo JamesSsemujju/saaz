@@ -183,7 +183,7 @@ if priv:
 for who, uid in OUTSIDERS.items():
     r = None
     try: r = as_(uid, "select public.tick()")
-    except psycopg2.Error as e: r = "refused"
+    except psycopg2.Error: r = "refused"
     if uid is None: check("visitor can't run the scheduler step (tick)", r == "refused", r)
     L = su("select id from listings where status not in ('live','reserved','sold') limit 1")
     if L:

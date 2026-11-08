@@ -5,7 +5,7 @@ kept with its reason; email held until a sender exists), admin channel overrides
 tries, number changed, verified), preferences, announcements (audience, consent, quiet hours, cost estimate, full admins),
 opt-outs, retry, and that visitors and other people can't reach any of it.
 Run: python3 tests/db_notify_test.py  (after tests/stack/reset.sh)"""
-import json, hashlib, psycopg2, admin_session, sys, datetime
+import json, psycopg2, admin_session, sys
 conn = psycopg2.connect(host="/var/tmp/saazpg", port=5433, user="postgres", dbname=sys.argv[1] if len(sys.argv) > 1 else "sb")
 cur = conn.cursor()
 passed = failed = 0

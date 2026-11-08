@@ -1,5 +1,7 @@
 # Testing and release
 
+8 Nov 2026: how Saaz is tested and released is now set by `Saaz_EngineeringStandard_2026-11-08.md` (CI, gated deploy, rollback, backups, release gates). This page keeps the 17 Oct results for the record.
+
 All results from 17 Oct 2026, on the local test stack (see `tests/README.md`). The live project was only read, never tested with writes.
 
 ## Results
