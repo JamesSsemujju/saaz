@@ -463,8 +463,8 @@
   });
 
   S.route("/verify", function (v, m, q) {
-    v.innerHTML = "<div class='narrow'><h1>Verify a Saaz inspection</h1><p class='lead'>Type the code printed on the report, or scan its QR code. Want to see what a report contains? <a href='#/report/sample'>Open the sample report</a>.</p>" +
-      "<form id='f' class='check light'><label for='code'>Verification code</label><input id='code' name='code' placeholder='XXXX-XXXX-XXXX' autocapitalize='characters' required value='" + esc(q.get("code") || "") + "'><button>Verify</button></form><div id='out' aria-live='polite'></div></div>";
+    v.innerHTML = "<div class='narrow' data-side='verify'><h1>Verify a Saaz inspection</h1><p class='lead'>Type the code printed on the report, or scan its QR code. Want to see what a report contains? <a href='#/report/sample'>Open the sample report</a>.</p>" +
+      "<form id='f' class='check light'><label for='code'>Verification code</label><input id='code' name='code' placeholder='XXXX-XXXX-XXXX' autocapitalize='characters' required value='" + esc(q.get("code") || "") + "'><button>Verify</button></form><div id='out' data-out aria-live='polite'></div></div>";
     function run(code) {
       S.rpc("verify_review", { p_code: code }).then(function (r) {
         var out = S.$("#out");
@@ -606,8 +606,8 @@
   var ID_RE = /^SZR-\d{4}-\d{6}$/i;
   S.route("/track", function (v, m, q) {
     var pre = (q.get("id") || "").toUpperCase();
-    v.innerHTML = "<div class='narrow'><h1>Track an inspection</h1><p class='lead'>Enter the inspection ID you were given, for example SZR-2026-000123.</p>" +
-      "<form id='tf' class='stack'><label>Inspection ID<input name='id' value='" + esc(pre) + "' autocomplete='off' autocapitalize='characters' required></label><p class='err' id='terr' role='alert'></p><button class='btn wide'>Find the inspection</button></form><div id='tnext'></div></div>";
+    v.innerHTML = "<div class='narrow' data-side='track'><h1>Track an inspection</h1><p class='lead'>Enter the inspection ID you were given, for example SZR-2026-000123.</p>" +
+      "<form id='tf' class='stack'><label>Inspection ID<input name='id' value='" + esc(pre) + "' autocomplete='off' autocapitalize='characters' required></label><p class='err' id='terr' role='alert'></p><button class='btn wide'>Find the inspection</button></form><div id='tnext' data-out aria-live='polite'></div></div>";
     var tf = S.$("#tf");
     tf.onsubmit = function (e) {
       e.preventDefault(); var id = S.form(tf).id.toUpperCase().replace(/\s+/g, ""), b = tf.querySelector("button"), err = S.$("#terr"); err.textContent = ""; S.$("#tnext").innerHTML = "";

@@ -62,3 +62,18 @@ Links read as part of the type, not as little buttons. One file: `src/styles/lin
 - Footer (7 Nov 2026, James): white on black, the same navy as the header. Headings white, links muted and brightening to white, no lines.
 - Explore cars (7 Nov 2026, home page): every body type (Saaz's own line drawings) and the makes, on one page. Brand logos are not used: they belong to the car makers. None on sale: faded, not a link.
 - A page that ends on a dark section (a dark band or the page hero) keeps a strip of white before the dark footer; How it works' Partner garages band is now white (7 Nov 2026).
+
+## Addendum 8 Nov 2026: one-form pages, the guide and For you
+
+James found the new guide breaking these rules, and the sign-in and sign-up pages leaving most of a laptop screen empty. Both were mine: the design and UX audits (audit-suite, "with every UI change" in the Skills doc) were not run on the guide, and the one-form layout was never questioned.
+
+| Part | Rule | Why |
+|---|---|---|
+| One-form pages (sign in, create account, passwords, Verify, Track, For you's start) | On a laptop, the 12-column grid of the home story section: form on columns 1 to 5 (one left edge with the logo), and on 7 to 12 what helps now: Saaz's own photo, what an account gives (numbered steps), or the look-up's answer, which replaces the explainer. On a phone, the form first; a photo-only side isn't shown or downloaded | A 560 px form against an empty 700 px was unused space with no reason. Centring it would break the one left edge |
+| Answers to tap (guide) | The square options of "I'm here to" (2 px corners, field border, solid navy when chosen) | One option style across Saaz; the first version used rounded boxes |
+| Answers so far (guide strip, For you) | Plain words with a dot between, muted, brighter on hover; on a laptop, a pinned list beside the conversation with each answer's name in small capitals | No pills |
+| Checklists | The status word in small capitals (DONE in ink, TO DO muted), no circle | Status words rule; numbered-steps rule (no circle) |
+| The guide's replies | The chat thread is a kept container: navy replies with 8 px corners | Already listed under "Kept as containers" |
+| Solid bars | One per screen: the answer box's Send is the text link; Done, Looks good's next step and Open For you are the solid bar when they matter | Actions rule |
+
+`tests/browser_guide_test.py` now checks every guide and For you screen for pills, rounded boxes, grey panels and more than one solid bar in view, and checks the one-form layout at both widths.

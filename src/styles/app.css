@@ -11,6 +11,25 @@
 .appbody .loading{color:var(--mut)}
 .appbody .narrow{max-width:var(--narrow)}
 .appbody .narrow.wide{max-width:var(--doc)}
+/* 8 Nov 2026 (James: "how did we use the whole portion we have?"). Pages built round one form (sign in, create account,
+   passwords, Verify, Track, For you's start) used a 560 px column and left the rest of a laptop screen empty. They now use the
+   existing two-column .split (components.css, 6 + 6 columns, as on Sell a car): the form on the left (one left edge with the
+   logo), and beside it what helps at that moment: Saaz's own photo, what an account gives, or the answer to the look-up.
+   Phones: the form, then the text side; a photo-only side is not shown and its photo not loaded. */
+.split > .narrow{max-width:var(--narrow)}
+.split > .side{display:grid;gap:var(--sp-4);align-content:start}
+.split .side-pic{display:none;margin:0}
+.split .side-note{color:var(--mut);margin:0}
+.split > .side.desk-only{display:none}
+.acct-page section{min-width:0}
+@media(min-width:1024px){
+  .split > .side{position:sticky;top:calc(var(--header) + var(--sp-5))}
+  .split > .side.desk-only{display:grid}
+  .split .side-pic{display:block;aspect-ratio:4/3;border-radius:var(--radius);overflow:hidden;background:var(--navy)}
+  .split .side-pic img{width:100%;height:100%;object-fit:cover;display:block}
+  .appbody .narrow.acct-page{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--col-gap);align-items:start}
+  .acct-page > h1,.acct-page > #acctmsg{grid-column:1/-1}
+}
 .appbody .pre{white-space:pre-wrap}
 .appbody .mono{font-family:var(--mono)}
 .appbody small{color:var(--mut)}

@@ -635,6 +635,7 @@
       if (back) { view.innerHTML = back.html; view.className = back.cls; setBusy(view, true); window.scrollTo({ top: S._spot[ek.key] || 0, behavior: "instant" }); }
       var done = function () {
         if (S._tok !== tok) return; setBusy(view, false);
+        S.splitView(view);
         S.markImages(view);
         if (ek.back && S._spot[ek.key] != null) window.scrollTo({ top: S._spot[ek.key], behavior: "instant" });   // back to where you were
       };
@@ -664,10 +665,41 @@
     });
   };
 
+  // ---------- one-form pages use the whole width (8 Nov 2026, see .split in app.css) ----------
+  // A page marks its form column <div class='narrow' data-side='…'>; after it renders, the form goes on the left of the grid and
+  // the side on the right. data-out names an element that moves to the side, so a look-up's answer appears beside its form.
+  S.sidePic = function (name) {
+    return "<figure class='side-pic'><img src='" + S.site + "assets/img/" + name + "-640.webp' srcset='" + S.site + "assets/img/" + name + "-640.webp 640w, " +
+      S.site + "assets/img/" + name + "-1280.webp 1280w' sizes='(min-width: 1024px) 50vw, 1px' loading='lazy' decoding='async' alt=''></figure>";
+  };
+  var SIDES = {
+    photo: function () { return S.sidePic("home-hero") + "<p class='side-note'>Used cars in Uganda, with the inspection report beside the price.</p>"; },
+    join: function () {
+      return S.sidePic("inspections") + "<h2>With a Saaz account</h2><ol class='steps one'>" +
+        "<li><span class='n'>1</span><b>For you</b><span>Tell Saaz what you want to buy or sell, and see what fits: cars in your budget, or a plan to sell yours.</span></li>" +
+        "<li><span class='n'>2</span><b>Save cars and make offers</b><span>Offers stay inside Saaz. Phone numbers are shared only once you and the seller agree.</span></li>" +
+        "<li><span class='n'>3</span><b>Sell with a plan</b><span>What to prepare, what cars like yours sell for, and a certified garage's report on your car.</span></li></ol>";
+    },
+    verify: function () {
+      return "<h2>What a check tells you</h2><ol class='steps one'><li><span class='n'>1</span><b>The report is real</b><span>Issued inside Saaz by a certified garage.</span></li>" +
+        "<li><span class='n'>2</span><b>Nothing was changed</b><span>The report you hold matches the one the garage issued.</span></li>" +
+        "<li><span class='n'>3</span><b>Whether it still counts</b><span>Reports last a set number of days; an expired one says so.</span></li></ol>";
+    },
+    track: function () { return S.sidePic("inspections") + "<p class='side-note'>The garage that inspects the car gives you the ID. It is also in your Saaz inbox.</p>"; }
+  };
+  S.splitView = function (view) {
+    var n = view.querySelector(":scope > .narrow[data-side]"); if (!n || !SIDES[n.dataset.side]) return;
+    var w = document.createElement("div"), a = document.createElement("aside"), out = n.querySelector("[data-out]");
+    w.className = "split"; a.className = "side" + (n.dataset.side === "photo" ? " desk-only" : ""); a.setAttribute("data-ref", "page-side");   // a photo and one line add nothing on a phone
+    n.parentNode.insertBefore(w, n); w.appendChild(n); w.appendChild(a);
+    if (out) { a.appendChild(out); if (!out.innerHTML.trim()) out.innerHTML = SIDES[n.dataset.side](); }
+    else a.innerHTML = SIDES[n.dataset.side]();
+  };
+
   // ---------- sign in, sign up, passwords ----------
   var ROLES = [["buyer", "Buyer"], ["seller", "Seller"], ["garage", "Garage team"]];
   S.route("/signin", function (v) {
-    v.innerHTML = "<div class='narrow'><h1>Sign in</h1>" +
+    v.innerHTML = "<div class='narrow' data-side='photo'><h1>Sign in</h1>" +
       "<form id='f' class='stack'><fieldset class='seg'><legend>Sign in as</legend>" + ROLES.map(function (r, i) {
         return "<label><input type='radio' name='as' value='" + r[0] + "'" + (r[0] === S.mode() || (!i && ["seller", "garage"].indexOf(S.mode()) < 0) ? " checked" : "") + "><span>" + r[1] + "</span></label>";
       }).join("") + "</fieldset>" +
@@ -699,7 +731,7 @@
     // (skippable), unless they came to list a car right now. Answers given before signing up move to the account.
     var nextFor = function (as) { return as === "seller" ? (selling ? "sellnew" : "seller") : as === "both" ? "both" : "buyer"; };
     var pre = new URLSearchParams((location.hash.split("?")[1] || "")).get("as");
-    v.innerHTML = "<div class='narrow'><h1>Create your Saaz account</h1><p class='lead'>" + (selling ? "One account to sell and buy. Next you add your car." : "One account to buy and sell.") + "</p>" +
+    v.innerHTML = "<div class='narrow' data-side='join'><h1>Create your Saaz account</h1><p class='lead'>" + (selling ? "One account to sell and buy. Next you add your car." : "One account to buy and sell.") + "</p>" +
       "<form id='f' class='stack'><fieldset class='seg'><legend>I'm here to</legend><label><input type='radio' name='as' value='buyer'" + (selling || pre === "seller" || pre === "both" ? "" : " checked") + "><span>Buy a car</span></label>" +
       "<label><input type='radio' name='as' value='seller'" + (selling || pre === "seller" ? " checked" : "") + "><span>Sell a car</span></label>" +
       "<label><input type='radio' name='as' value='both'" + (!selling && pre === "both" ? " checked" : "") + "><span>Both</span></label></fieldset>" +
@@ -742,7 +774,7 @@
   });
 
   S.route("/forgot", function (v) {
-    v.innerHTML = "<div class='narrow'><h1>Reset your password</h1><form id='f' class='stack'><label>Email<input name='email' type='email' required></label>" +
+    v.innerHTML = "<div class='narrow' data-side='photo'><h1>Reset your password</h1><form id='f' class='stack'><label>Email<input name='email' type='email' required></label>" +
       "<button class='btn wide'>Send reset link</button></form><p class='note'>The link in the email works once. <a href='#/signin'>Back to sign in</a></p></div>";
     S.$("#f").onsubmit = function (e) {
       e.preventDefault(); var f = S.form(e.target), b = e.target.querySelector("button"); b.disabled = true;
@@ -760,12 +792,12 @@
     var used = function (msg) {
       var next = { invite: "Ask your garage owner, or Saaz, to send a new invite from the Team page.", recovery: "<a href='#/forgot'>Get a new reset link</a>.",
         signup: "<a href='#/signin'>Sign in</a>: if your email isn't confirmed yet, Saaz offers to send a new link." }[ty] || "<a href='#/signin'>Sign in</a>.";
-      v.innerHTML = "<div class='narrow'><h1>This link can't be used</h1><p>" + S.esc(msg || "Links from Saaz emails work once, and only until they expire.") + "</p><p>" + next + "</p></div>";
+      v.innerHTML = "<div class='narrow' data-side='photo'><h1>This link can't be used</h1><p>" + S.esc(msg || "Links from Saaz emails work once, and only until they expire.") + "</p><p>" + next + "</p></div>";
     };
     if (!code) return used();
     var pw = ty === "invite" || ty === "recovery";
     var title = { invite: "Set up your garage account", recovery: "Set a new password", signup: "Confirm your email", email_change: "Confirm your new email", magiclink: "Sign in to Saaz" }[ty] || "Continue";
-    v.innerHTML = "<div class='narrow'><h1>" + title + "</h1>" +
+    v.innerHTML = "<div class='narrow' data-side='photo'><h1>" + title + "</h1>" +
       (ty === "invite" ? "<p class='lead'>Choose a password. You'll use it with your email to sign in as Garage team.</p>" : "") +
       "<form id='f' class='stack'>" + (pw ? "<label>New password (8 characters or more)<input name='password' type='password' minlength='8' required autocomplete='new-password'></label>" +
         "<label>Type it again<input name='password2' type='password' minlength='8' required autocomplete='new-password'></label>" : "") +
@@ -800,8 +832,8 @@
   });
   S.route("/reset", function (v, m, q) {
     var first = q.get("first") === "1";
-    if (!S.signedIn()) { v.innerHTML = "<div class='narrow'><h1>This link has expired</h1><p>Links from Saaz emails work once. <a href='#/forgot'>Get a new link</a>.</p></div>"; return; }
-    v.innerHTML = "<div class='narrow'><h1>" + (first ? "Set your password" : "Set a new password") + "</h1>" +
+    if (!S.signedIn()) { v.innerHTML = "<div class='narrow' data-side='photo'><h1>This link has expired</h1><p>Links from Saaz emails work once. <a href='#/forgot'>Get a new link</a>.</p></div>"; return; }
+    v.innerHTML = "<div class='narrow' data-side='photo'><h1>" + (first ? "Set your password" : "Set a new password") + "</h1>" +
       (first ? "<p class='lead'>Welcome to Saaz, " + S.esc(S.me().email) + ". Choose a password to finish setting up your account.</p>" : "") +
       "<form id='f' class='stack'><label>New password (8 characters or more)<input name='password' type='password' minlength='8' required autocomplete='new-password'></label>" +
       "<p class='err' id='err'></p><button class='btn wide'>Save password</button></form></div>";
@@ -817,7 +849,7 @@
 
   S.route("/account", function (v) {
     var p = S.me();
-    v.innerHTML = "<div class='narrow'><h1>Your account</h1><section><h2>Details</h2><form id='f' class='stack'>" +
+    v.innerHTML = "<div class='narrow acct-page'><h1>Your account</h1><section><h2>Details</h2><form id='f' class='stack'>" +
       "<label>Full name<input name='name' value='" + S.esc(p.name) + "' required minlength='2'></label>" +
       "<label>Mobile number<input name='mobile' type='tel' value='" + S.esc(p.mobile) + "' placeholder='+256 7XX XXX XXX'></label>" +
       "<p class='note'>" + (p.trusted ? "Trusted seller. " : "") + "Saaz operates in Uganda.</p><button class='btn'>Save details</button></form></section>" +

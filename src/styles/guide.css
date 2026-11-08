@@ -2,41 +2,43 @@
    Saaz's turns sit on the left with a small label, the person's answers on the right in navy. Answers to tap are pills under
    the question; the box to type in is pinned at the bottom; the strip with progress and every answer is pinned at the top.
    No boxes around turns. On a phone everything is one column and the pills wrap. */
-.guide-page,.foryou-page{background:var(--white)}
+/* Same page colour as every app page (soft); the pinned strip and the answer box share it so they cover what scrolls under them */
 .guide{max-width:calc(var(--narrow) + 2 * var(--gutter));margin-inline:auto;padding:0 var(--gutter) var(--sp-6);display:flex;flex-direction:column;min-height:calc(100dvh - var(--header))}
-.guide-strip{position:sticky;top:0;z-index:2;background:var(--white);padding:var(--sp-3) 0 var(--sp-2);border-bottom:1px solid var(--line)}
+.guide-strip{position:sticky;top:0;z-index:2;background:var(--soft);padding:var(--sp-3) 0 var(--sp-2);border-bottom:1px solid var(--line)}
 .strip-top{display:flex;justify-content:space-between;color:var(--mut);font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.08em;text-transform:uppercase}
 .strip-bar{display:flex;gap:var(--sp-1);margin-block:var(--sp-2)}
-.strip-bar i{flex:1;height:3px;border-radius:var(--radius-pill);background:var(--line);transition:background-color .3s ease}
+.strip-bar i{flex:1;height:2px;background:var(--line);transition:background-color .3s ease}
 .strip-bar i.on{background:var(--navy)}
 .strip-bar i.at{background:var(--field)}
-.strip-chips{display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;padding-bottom:var(--sp-1)}
+/* Answers so far: plain words, a dot between them (art direction: no pills). Tap one to change it. */
+.strip-chips{display:flex;gap:0 var(--sp-1);overflow-x:auto;scrollbar-width:none;padding-bottom:var(--sp-1);white-space:nowrap}
 .strip-chips::-webkit-scrollbar{display:none}
-.strip-chip{flex:none;display:inline-flex;gap:var(--sp-1);align-items:center;min-height:var(--control-sm);padding:0 var(--sp-3);border:1px solid var(--line);border-radius:var(--radius-pill);
-  background:var(--soft);color:var(--ink);font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);cursor:pointer;white-space:nowrap}
-.strip-chip span{color:var(--mut)}
+.strip-chip{flex:none;background:none;border:0;padding:0;min-height:var(--control-sm);color:var(--mut);font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);cursor:pointer;transition:color .15s ease}
+.strip-chip:hover,.strip-chip:focus-visible{color:var(--navy)}
+.strip-chip + .strip-chip::before{content:"·";margin-right:var(--sp-1);color:var(--field)}
 .thread{flex:1;display:grid;gap:var(--sp-4);align-content:start;padding-block:var(--sp-5)}
 .turn{display:grid;gap:var(--sp-2);max-width:100%}
 .turn > small{color:var(--mut);font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.08em;text-transform:uppercase}
 .turn p{margin:0}
 .turn.saaz > p{font-size:var(--fs-lg);line-height:var(--lh-lg)}
 .turn.me{justify-self:end;max-width:85%}
-.turn.me p{background:var(--navy);color:var(--white);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius)}
+.turn.me p{background:var(--navy);color:var(--white);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-sm)}   /* the chat thread is a kept container (art direction) */
 .turn.nope p{color:var(--mut)}
 .guide-q{outline:none}
 .guide-help{color:var(--mut);font-size:var(--fs-sm)!important;line-height:var(--lh-sm)!important}
-.chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-1)}
-.choice{display:inline-grid;gap:0;text-align:left;min-height:var(--control-sm);padding:var(--sp-2) var(--sp-4);border:1px solid var(--line);border-radius:var(--radius);
-  background:var(--white);color:var(--ink);font:inherit;cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
-.choice b{font-weight:600}
+.picks{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-1)}
+/* Answers to tap: the same square options as "I'm here to" on sign-up (approved 30 Oct 2026); chosen = solid navy */
+.choice{display:inline-grid;gap:0;align-content:center;text-align:left;min-height:var(--control);padding:var(--sp-2) var(--sp-4);border:1px solid var(--field);border-radius:2px;
+  background:none;color:var(--ink);font:inherit;font-weight:500;font-size:var(--fs-sm);line-height:var(--lh-sm);cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.choice b{font-weight:500}
 .choice span{color:var(--mut);font-size:var(--fs-xs);line-height:var(--lh-xs)}
-.choice:hover{border-color:var(--field)}
+.choice:hover{border-color:var(--navy)}
 .choice[aria-checked=true],.choice[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--white)}
 .choice[aria-checked=true] span,.choice[aria-pressed=true] span{color:var(--mut-on-dark)}
 .choice:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.chips.bodies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.chips.bodies .choice{justify-items:start}
-.chips.bodies svg{width:var(--sp-8);height:var(--sp-6);fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
+.picks.bodies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.picks.bodies .choice{justify-items:start}
+.picks.bodies svg{width:var(--sp-8);height:var(--sp-6);fill:none;stroke:currentColor;stroke-width:1.2;stroke-linejoin:round}
 .guide-act{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:center;margin-top:var(--sp-1)}
 .told{width:100%;border-collapse:collapse;font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .told th,.told td{text-align:left;padding:var(--sp-1) var(--sp-2) var(--sp-1) 0;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -50,14 +52,27 @@
 .thread .cars{display:grid;grid-auto-flow:column;grid-auto-columns:72%;gap:var(--sp-3);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:var(--sp-2)}
 .thread .cars > *{scroll-snap-align:start}
 @media (min-width:768px){.thread .cars{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}}
-.composer{position:sticky;bottom:0;display:flex;gap:var(--sp-2);padding:var(--sp-3) 0 calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));background:var(--white);border-top:1px solid var(--line)}
+.composer{position:sticky;bottom:0;display:flex;gap:var(--sp-2);padding:var(--sp-3) 0 calc(var(--sp-3) + env(safe-area-inset-bottom, 0px));background:var(--soft);border-top:1px solid var(--line)}
 .composer input{flex:1;min-width:0}
+.composer .btn{flex:none}
 .guide-keep{margin-top:var(--sp-3)}
 .turn.current{animation:guide-in .25s ease both}
 @keyframes guide-in{from{opacity:0;transform:translateY(var(--sp-2))}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.turn.current,.built li{animation:none}.strip-bar i{transition:none}.told.pulse{animation:none}}
-@media (min-width:768px){.chips.bodies{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (min-width:1024px){.guide-strip{top:var(--header)}}
+@media (min-width:768px){.picks.bodies{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.strip-chip .lbl{display:none}
+/* Laptop (8 Nov 2026): the conversation takes the left of the 12-column grid and the answers so far sit beside it, pinned,
+   one per line with what each was (Budget, Body types…), so nothing is cut off in a strip and the width is used. */
+@media (min-width:1024px){
+  .guide{max-width:calc(var(--container) + 2 * var(--gutter));display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col-gap);
+    grid-template-areas:"t t t t t t t . s s s s" "c c c c c c c . s s s s" "k k k k k k k . s s s s";align-items:start}
+  .guide > .thread{grid-area:t}.guide > .composer{grid-area:c}.guide > .guide-keep{grid-area:k}
+  .guide-strip{grid-area:s;grid-row:1/span 3;top:calc(var(--header) + var(--sp-5));margin-top:var(--sp-5);border-bottom:0;border-top:2px solid var(--navy)}
+  .strip-chips{flex-direction:column;white-space:normal;overflow:visible;gap:0}
+  .strip-chip{display:grid;gap:var(--sp-1);text-align:left;width:100%;padding:var(--sp-2) 0;border-bottom:1px solid var(--line);color:var(--ink)}
+  .strip-chip + .strip-chip::before{content:none}
+  .strip-chip .lbl{display:block;color:var(--mut);font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.08em;text-transform:uppercase}
+}
 .told button{background:none;border:0;padding:0;color:var(--ink);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:var(--control-sm)}
 .foryou{max-width:calc(var(--container) + 2 * var(--gutter));margin-inline:auto;padding-inline:var(--gutter)}
 
@@ -71,24 +86,27 @@
 .goalline{color:var(--mut);margin:0}
 .foryou section{padding-block:var(--sp-5);border-top:1px solid var(--line)}
 .foryou section:first-of-type{border-top:0}
-.answers{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-2) 0 var(--sp-4)}
-.answer{display:inline-flex;align-items:center;min-height:var(--control-sm);padding:0 var(--sp-3);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--ink);text-decoration:none;font-size:var(--fs-sm);line-height:var(--lh-sm)}
-.answer.add{border-style:dashed;color:var(--mut)}
+.answers{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-1);margin:var(--sp-2) 0 var(--sp-4);color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.answer{color:var(--mut);text-decoration:none;min-height:var(--control-sm);display:inline-flex;align-items:center;transition:color .15s ease}
+.answer:hover{color:var(--navy)}
+.answer + .answer::before{content:"·";margin-right:var(--sp-1);color:var(--field)}
+.answers .btn.text{margin-left:var(--sp-3);font-size:var(--fs-sm)}
 .fit-group{padding-block:var(--sp-4);border-top:1px solid var(--line)}
 .fit-group h3{margin:0 0 var(--sp-3)}
 .fit-group h3 small{display:block;color:var(--mut);font-weight:400;font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .fit-group.none{color:var(--mut)}
 .foryou-sub{margin:var(--sp-5) 0 var(--sp-2)}
 .nomatch p{margin:0 0 var(--sp-3)}
-.nextsteps,.checklist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.nextsteps li,.checklist li{border-bottom:1px solid var(--line)}
+.nextsteps,.sellplan{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.nextsteps li,.sellplan li{border-bottom:1px solid var(--line)}
 .nextsteps a{display:grid;gap:var(--sp-1);padding:var(--sp-3) 0;color:var(--ink);text-decoration:none}
-.nextsteps span,.checklist span{color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
-.checklist li{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-3);padding:var(--sp-3) 0}
-.checklist .tick{display:grid;place-items:center;width:var(--sp-5);height:var(--sp-5);border:1px solid var(--field);border-radius:var(--radius-pill);font-size:var(--fs-xs);line-height:var(--lh-xs)}
-.checklist li.done .tick{background:var(--good-bg);border-color:var(--good);color:var(--good-ink)}
-.checklist li div{display:grid;gap:var(--sp-1)}
+.nextsteps span,.sellplan span{color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.sellplan li{display:grid;grid-template-columns:var(--sp-8) 1fr;gap:var(--sp-3);padding:var(--sp-3) 0}
+/* status words in small capitals, no circle or pill (art direction); done in ink, still to do muted */
+.sellplan .state{font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding-top:var(--sp-1)}
+.sellplan li.done .state{color:var(--ink)}
+.sellplan li div{display:grid;gap:var(--sp-1)}
 .pricecheck p,.inspect-note p{margin:0 0 var(--sp-2)}
-.foryou-keep{background:var(--soft);padding-inline:var(--sp-4)}
+.foryou-keep h2{margin-top:0}
 .mycars li a{display:grid;gap:var(--sp-1);padding:var(--sp-3) 0}
 .foryou-empty .row{margin-block:var(--sp-4)}

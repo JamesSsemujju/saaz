@@ -142,7 +142,7 @@
       (review ? "Last step: check" : st.only ? "Changing one answer" : (i + 1) + " of " + list.length) + "</span></div>" +
       "<div class='strip-bar' role='progressbar' aria-valuemin='0' aria-valuemax='" + list.length + "' aria-valuenow='" + done + "'>" + list.map(function (id) { return "<i class='" + (answered(g, id) ? "on" : "") + (id === at ? " at" : "") + "'></i>"; }).join("") + "</div>" +
       "<div class='strip-chips'>" + list.filter(function (id) { return answered(g, id); }).map(function (id) {
-        return "<button type='button' class='strip-chip' data-edit='" + id + "' aria-label='Change " + esc(LABEL[id]) + ": " + esc(answerText(id, g)) + "'>" + esc(answerText(id, g)) + " <span aria-hidden='true'>✎</span></button>";
+        return "<button type='button' class='strip-chip' data-edit='" + id + "' aria-label='Change " + esc(LABEL[id]) + ": " + esc(answerText(id, g)) + "'><span class='lbl'>" + esc(LABEL[id]) + "</span>" + esc(answerText(id, g)) + "</button>";
       }).join("") + "</div></div>";
     var turns = [];
     if (st.welcome) turns.push(say("Welcome to Saaz. A few quick questions and Saaz shapes the site around you. Skip any you like.", "<a href='#/browse' id='gskip' class='btn text'>Skip, show me the cars</a>"));
@@ -153,7 +153,7 @@
     v.innerHTML = "<div class='guide' data-ref='guide'>" + strip + "<div class='thread' aria-live='polite'>" + turns.join("") + body + "</div>" +
       (!S.signedIn() && done > 0 ? NEED_ACCOUNT : "") +
       (review && g.finished_at ? "" : "<form class='composer' id='gsay' autocomplete='off'><label class='sr' for='gsay-in'>Your answer</label><input id='gsay-in' maxlength='120' placeholder='" + esc(review ? "Type a change, or tap Looks good" : (Q[at] || {}).hint || "Type your answer, or tap one above") + "'>" +
-        "<button class='btn' aria-label='Send'>Send</button></form>") + "</div>";
+        "<button class='btn text' aria-label='Send'>Send</button></form>") + "</div>";
     wire(v, st);
     var cur = review && g.finished_at ? S.$(".thread > :last-child", v) : S.$(".turn.current", v);
     if (cur && (shown.length || st.only)) cur.scrollIntoView({ block: "end", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
@@ -164,28 +164,28 @@
     var q = Q[id], src = q.kind ? (g[q.kind] || {}) : {}, rows = st.rows, inner = "";
     if (q.type === "one") {
       var sel = q.key ? src[q.key] : null;
-      inner = "<div class='chips' role='radiogroup' aria-label='" + esc(q.ask) + "'>" + (q.options || regionOptions()).map(function (c, n) {
+      inner = "<div class='picks' role='radiogroup' aria-label='" + esc(q.ask) + "'>" + (q.options || regionOptions()).map(function (c, n) {
         var on = id === "intent" ? intentOf(g) === c.v : sel === c.v;
         return "<button type='button' class='choice' role='radio' aria-checked='" + on + "' data-i='" + n + "'><b>" + esc(c.t) + "</b>" + (c.h ? "<span>" + esc(c.h) + "</span>" : "") + "</button>";
       }).join("") + "</div>";
     } else if (q.type === "many") {
       var have = src[q.key] || [];
-      inner = "<div class='chips multi' role='group' aria-label='" + esc(q.ask) + "'>" + q.options.map(function (c, n) {
+      inner = "<div class='picks multi' role='group' aria-label='" + esc(q.ask) + "'>" + q.options.map(function (c, n) {
         return "<button type='button' class='choice' aria-pressed='" + (have.indexOf(c.v) >= 0) + "' data-i='" + n + "'><b>" + esc(c.t) + "</b>" + (c.h ? "<span>" + esc(c.h) + "</span>" : "") + "</button>";
       }).join("") + "</div>";
     } else if (q.type === "bodies") {
       var picked = src.bodies || suggestBodies(src.uses), counts = countBy(rows, "body");
-      inner = "<div class='chips bodies multi' role='group' aria-label='Body types'>" + Object.keys(S.BODY_ICON || {}).map(function (b) {
+      inner = "<div class='picks bodies multi' role='group' aria-label='Body types'>" + Object.keys(S.BODY_ICON || {}).map(function (b) {
         return "<button type='button' class='choice body' data-v='" + esc(b) + "' aria-pressed='" + (picked.indexOf(b) >= 0) + "'><svg viewBox='0 0 46 26' aria-hidden='true'><path d='" + S.BODY_ICON[b] + "'/></svg><b>" + esc(b) + "</b><span>" + (counts[b] || 0) + " on sale</span></button>";
       }).join("") + "</div>";
     } else if (q.type === "budget") {
-      inner = "<div class='chips' role='radiogroup' aria-label='Budget'>" + BUDGETS.map(function (b, n) {
+      inner = "<div class='picks' role='radiogroup' aria-label='Budget'>" + BUDGETS.map(function (b, n) {
         var c = rows.filter(function (l) { return l.price >= b[0] && (!b[1] || l.price <= b[1]); }).length;
         return "<button type='button' class='choice' role='radio' aria-checked='" + ((src.budget_min || 0) === b[0] && (src.budget_max || 0) === b[1]) + "' data-i='" + n + "'><b>" + esc(b[2]) + "</b><span>" + c + " car" + (c === 1 ? "" : "s") + " on Saaz now</span></button>";
       }).join("") + "</div>";
     } else if (q.type === "car") {
       var mk = src.makes || [];
-      inner = "<div class='chips multi' role='group' aria-label='Makes'>" + makeList(rows).map(function (x) {
+      inner = "<div class='picks multi' role='group' aria-label='Makes'>" + makeList(rows).map(function (x) {
         return "<button type='button' class='choice chip-choice' data-v='" + esc(x) + "' aria-pressed='" + (mk.indexOf(x) >= 0) + "'>" + esc(x) + "</button>";
       }).join("") + "</div>";
     }
@@ -200,7 +200,7 @@
       return "<tr><th scope='row'>" + esc(LABEL[id]) + "</th><td>" + esc(answered(g, id) ? answerText(id, g) : "Skipped") + "</td><td><button type='button' data-edit='" + id + "' aria-label='Change " + esc(LABEL[id]) + "'>Change</button></td></tr>";
     }).join("");
     var h = "<div class='turn saaz current' data-ref='guide-review'><small>Saaz</small><p class='guide-q' tabindex='-1'>Here's everything you told me:</p><table class='told'><tbody>" + rowsHtml + "</tbody></table>" +
-      (g.finished_at ? "" : "<p>Does this look right?</p><div class='chips'><button type='button' class='choice' id='glooks'><b>Looks good ✓</b></button><button type='button' class='choice' id='gedit'><b>Make a change</b></button></div>") + "</div>";
+      (g.finished_at ? "" : "<p>Does this look right?</p><div class='picks'><button type='button' class='choice' id='glooks'><b>Looks good ✓</b></button><button type='button' class='choice' id='gedit'><b>Make a change</b></button></div>") + "</div>";
     if (g.finished_at) h += mine("Looks good ✓") + resultTurn(g, st.rows);
     return h;
   }
@@ -383,8 +383,8 @@
     v.className = "foryou-page";
     return S.goals().then(function (g) {
       if (!g || (!g.buying && !g.selling)) {
-        v.innerHTML = "<div class='narrow foryou-empty' data-ref='foryou-start'><h1>For you</h1><p class='lead'>Tell Saaz what you want to do and this page fills with what helps: cars that fit, or a plan to sell yours.</p>" +
-          "<div class='row'><a class='btn' href='#/guide?for=buy'>Help me find a car</a><a class='btn ghost' href='#/guide?for=sell'>Help me sell my car</a></div>" +
+        v.innerHTML = "<div class='narrow foryou-empty' data-side='photo' data-ref='foryou-start'><h1>For you</h1><p class='lead'>Tell Saaz what you want to do and this page fills with what helps: cars that fit, or a plan to sell yours.</p>" +
+          "<div class='row'><a class='btn' href='#/guide?for=buy'>Help me find a car</a><a class='btn text' href='#/guide?for=sell'>Help me sell my car</a></div>" +
           "<p class='note'>A few quick questions. Skip any you like.</p></div>";
         return;
       }
@@ -418,7 +418,7 @@
   function answerLinks(kind, list) {
     return "<p class='answers' data-ref='" + kind + "-answers'>" + list.filter(function (x) { return x[1]; }).map(function (x) {
       return "<a href='#/guide?q=" + x[0] + "' class='answer'>" + esc(x[1]) + "</a>";
-    }).join("") + "<a href='#/guide?q=" + (kind === "buyer" ? "b_stage" : "s_stage") + "' class='answer add'>Edit answers</a></p>";
+    }).join("") + "<a href='#/guide?q=" + (kind === "buyer" ? "b_stage" : "s_stage") + "' class='btn text'>Edit answers</a></p>";
   }
   function buyerPart(b, rows, savedRows) {
     var stage = b.stage || "exploring";
@@ -496,7 +496,7 @@
       // Someone already selling: what matters is moving each car forward, so their cars and the next step come first
       h += "<ul class='list mycars' data-ref='my-active'>" + active.map(function (l) {
         return "<li><a href='#/my/cars/" + l.id + "'><b>" + esc(S.name(l)) + "</b> " + S.chip(l.status) + "<span>" + esc(NEXT_FOR[l.status] || "Open it to see what happens next.") + "</span></a></li>";
-      }).join("") + "</ul><p><a class='btn ghost' href='#/my/cars'>All my cars</a></p>";
+      }).join("") + "</ul><p><a class='btn text' href='#/my/cars'>All my cars</a></p>";
     }
     // Real prices: Saaz sales of this model in 90 days, and the same model on sale now
     var mk = String(s.make || "").toLowerCase(), md = String(s.model || "").toLowerCase();
@@ -516,9 +516,9 @@
         ["logbook", "The logbook in your name", "Or the owner's written permission to sell. Saaz asks about both before a car is listed."],
         ["photos", "4 to 12 clear photos in daylight", "Front, back, both sides, the seats, the dashboard with the mileage, and the engine."],
         ["service", "Service records, if you have them", "Optional. They help buyers trust the mileage."]];
-      h += "<h3 class='foryou-sub'>Before you list</h3><ul class='checklist' data-ref='sell-checklist'>" + items.map(function (x) {
+      h += "<h3 class='foryou-sub'>Before you list</h3><ul class='sellplan' data-ref='sell-checklist'>" + items.map(function (x) {
         var ok = have.indexOf(x[0]) >= 0;
-        return "<li class='" + (ok ? "done" : "todo") + "' data-item='" + x[0] + "'><span class='tick' aria-hidden='true'>" + (ok ? "✓" : "") + "</span><div><b>" + esc(x[1]) + "</b><span>" + esc(x[2]) + (ok ? " <i>You have this.</i>" : "") + "</span></div></li>";
+        return "<li class='" + (ok ? "done" : "todo") + "' data-item='" + x[0] + "'><span class='state'>" + (ok ? "Done" : "To do") + "</span><div><b>" + esc(x[1]) + "</b><span>" + esc(x[2]) + "</span></div></li>";
       }).join("") + "</ul>";
       var later = s.timing === "quarter" || s.timing === "later";
       h += "<div class='inspect-note' data-ref='inspection-advice'><h3>The inspection</h3><p>" + (f.open ? "A Saaz inspection is optional for now: without one your car is marked Not inspected. With one, buyers see a certified garage's report." :
@@ -528,7 +528,7 @@
       var missing = items.filter(function (x) { return x[0] !== "service" && have.indexOf(x[0]) < 0; }).length;
       h += "<div class='row' data-ref='sell-cta'>" + (s.stage === "ready"
         ? "<a class='btn' href='#/sell/new' data-ref='start-listing'>Start your listing</a>" + (missing ? "<span class='note'>You can save a draft and add what's missing later.</span>" : "")
-        : "<a class='btn ghost' href='#/sell/new' data-ref='start-draft'>Start a draft when you're ready</a><a class='btn text' href='#/sell'>How selling works</a>") + "</div>";
+        : "<a class='btn text' href='#/sell/new' data-ref='start-draft'>Start a draft when you're ready</a><a class='btn text' href='#/sell'>How selling works</a>") + "</div>";
     } else if (!active.length) {
       h += nextSteps("When you're ready", [["#/selling", "What's selling", "How fast each model sells on Saaz."], ["#/sell", "How selling works", "Free to list. You choose which offers to take."], ["#/guide?q=s_stage", "Ready to sell?", "Change your answer and Saaz makes you a plan."]]);
     }

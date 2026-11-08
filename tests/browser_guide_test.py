@@ -58,6 +58,28 @@ with sync_playwright() as pw:
     def cards(pg, sel): return [t.split("\n") for t in pg.locator(sel + " .car").all_inner_texts()]
     def names(pg, sel): return pg.locator(sel + " .car .car-name").all_inner_texts()
     def prices(pg, sel): return [int("".join(ch for ch in t if ch.isdigit())) for t in pg.locator(sel + " .car .car-price").all_inner_texts()]
+    # The art direction (project-docs/Saaz_ArtDirection_2026-10-29.md), checked on every guide and For you screen (8 Nov 2026,
+    # after the first version used pills, rounded boxes, a grey panel and circles): no pill, no grey panel, square options,
+    # at most one solid navy bar in view. Car cards and the chat replies are the allowed containers.
+    ART = """() => {
+      const v = document.querySelector('#view'), out = {pills: [], grey: [], rounded: [], solid: 0};
+      for (const e of v.querySelectorAll('*')) {
+        if (e.closest('.car') || ['IMG','SVG','PATH','INPUT','I'].includes(e.tagName.toUpperCase()) || e.closest('.turn.me')) continue;
+        const s = getComputedStyle(e), r = parseFloat(s.borderTopLeftRadius) || 0, h = e.getBoundingClientRect().height;
+        const framed = s.borderTopStyle !== 'none' && parseFloat(s.borderTopWidth) > 0 || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && s.backgroundColor !== 'rgb(255, 255, 255)');
+        if (framed && h > 0 && r >= h / 2 - 1 && r > 4) out.pills.push(e.className || e.tagName);
+        else if (framed && r > 4) out.rounded.push(e.className || e.tagName);
+        // a panel = an opaque background that isn't the page's own colour (navy is the chosen answer or the one solid bar)
+        const bg = s.backgroundColor, page = getComputedStyle(document.body).backgroundColor;
+        if (h > 0 && bg !== 'rgba(0, 0, 0, 0)' && bg !== page && bg !== 'rgb(6, 20, 27)' && !e.closest('.btn,.choice')) out.grey.push(e.className || e.tagName);
+      }
+      const inView = (e) => { const b = e.getBoundingClientRect(); return b.height > 0 && b.bottom > 0 && b.top < innerHeight; };
+      out.solid = [...v.querySelectorAll('.btn:not(.text):not(.ghost):not(.go)')].filter(inView).length;
+      return out; }"""
+    def art(pg, label):
+        a = pg.evaluate(ART)
+        check(f"art direction on {label}: no pills, no rounded boxes, no grey panels, one solid bar at most",
+              not a["pills"] and not a["rounded"] and not a["grey"] and a["solid"] <= 1, a)
     def goals_local(pg): return pg.evaluate("() => JSON.parse(localStorage.getItem('saaz-goals'))")
     def sideways(pg): return pg.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
     def signup(pg, name, email, as_):
@@ -84,7 +106,7 @@ with sync_playwright() as pw:
     pick(v, "Within a month")
     check("1 some cars aren't inspected, so the guide asks which to show", "aren't inspected" in q(v), q(v))
     pick(v, "Only cars with a Saaz inspection")
-    rv = review(v)
+    rv = review(v); art(v, "the guide summary")
     check("1 the summary lists every answer with a way to change it", all(x in rv for x in ("Toyota, Harrier", "UGX 40m to UGX 70m", "Automatic", "Kampala", "Only cars with a Saaz inspection")) and v.locator("[data-ref=guide-review] [data-edit]").count() >= 8, rv)
     th = finish(v)
     check("1 the result in the thread says how Saaz narrowed it down", "In your budget: 3 left" in th and "Your make and model: 1 left" in th, th[-500:])
@@ -94,7 +116,7 @@ with sync_playwright() as pw:
     local = v.evaluate("() => JSON.parse(localStorage.getItem('saaz-goals'))")
     check("1 a visitor's answers are kept on the device, finished", local and local["finished_at"] and local["buyer"]["makes"] == ["Toyota"] and local["buyer"]["model"] == "Harrier", local)
     check("1 For you invites the visitor to keep this with an account", v.locator("[data-ref=foryou-signup]").count() == 1)
-    check("1 no sideways scroll on For you", not sideways(v))
+    check("1 no sideways scroll on For you", not sideways(v)); art(v, "For you (visitor)")
     v.click("[data-ref=foryou-signup] a"); v.wait_for_selector("input[name=name]")
     signup(v, "Vic Visitor", f"vic{W}@x.test", "buyer"); foryou(v)
     g = goals(f"vic{W}@x.test")
@@ -109,6 +131,7 @@ with sync_playwright() as pw:
     tick(d, "Carrying the family"); tick(d, "Upcountry"); cont(d)
     pre = [b.get_attribute("data-v") for b in d.locator(".turn.current .choice.body[aria-pressed=true]").all()]
     check("2 body types picked from the uses: family and upcountry", set(pre) == {"SUV", "Station wagon", "Van", "Pickup"}, pre)
+    art(d, "a guide question with body types")
     d.locator(".turn.current .choice.body[data-v=Van]").click(); cont(d)
     type_(d, "between 40 and 70 million")
     check("2 a typed budget is understood", goals_local(d)["buyer"].get("budget_min") == 40000000 and goals_local(d)["buyer"].get("budget_max") == 70000000, goals_local(d)["buyer"])
@@ -122,7 +145,7 @@ with sync_playwright() as pw:
     check("2 a type with none in budget says so (the pickup is 85m)", "None on sale in your budget" in d.inner_text(".fit-group.none"))
     allp = prices(d, "[data-ref=fit-groups]")
     check("2 every car shown is within the budget", allp and all(40000000 <= p <= 70000000 for p in allp), allp)
-    check("2 next steps for someone deciding: Ask Saaz, what's selling", "Describe the car in your own words" in d.inner_text("[data-ref=next-steps]"))
+    check("2 next steps for someone deciding: Ask Saaz, what's selling", "Describe the car in your own words" in d.inner_text("[data-ref=next-steps]")); art(d, "For you (buyer deciding)")
 
     # 3. Just looking, skipping everything
     r = new(); go(r, "#/guide", ".guide-q")
@@ -158,8 +181,8 @@ with sync_playwright() as pw:
     pick(s, "As soon as possible")
     finish(s)
     check("5 a plan to sell, with real prices for the same car", "Your plan to sell" in s.inner_text("[data-ref=foryou-sell] h2") and "On sale now: 1" in s.inner_text("[data-ref=price-check]"), s.inner_text("[data-ref=price-check]"))
-    check("5 the checklist ticks what they have", s.locator("[data-ref=sell-checklist] li.done").count() == 3 and s.locator("[data-ref=sell-checklist] li[data-item=service].todo").count() == 1)
-    check("5 ready: the main action is to start the listing", s.locator("[data-ref=start-listing]").count() == 1)
+    check("5 the checklist ticks what they have", s.locator("[data-ref=sell-checklist] li.done").count() == 3 and "done" in s.inner_text("[data-ref=sell-checklist] li[data-item=vin]").lower() and s.locator("[data-ref=sell-checklist] li[data-item=service].todo").count() == 1)
+    check("5 ready: the main action is to start the listing", s.locator("[data-ref=start-listing]").count() == 1); art(s, "For you (seller plan)")
     s.click("[data-ref=start-listing]"); s.wait_for_selector("#vin", timeout=20000); s.fill("#vin", "JTEBU3FJ10K654321"); s.click("#vf button"); s.wait_for_selector("input[name=model]", timeout=20000)
     check("5 the listing form starts from the answers", s.input_value("input[name=model]") == "Harrier" and s.input_value("input[name=mileage]") == "78000", (s.input_value("input[name=model]"), s.input_value("input[name=mileage]")))
 
@@ -239,6 +262,18 @@ with sync_playwright() as pw:
     go(ad, "#/admin/imports", "[data-ref=buyer-wants]", 600)
     bw = ad.inner_text("[data-ref=buyer-wants]")
     check("admin sees what buyers want as totals, no names or emails", "buying" in bw and "@" not in bw and "Vic" not in bw, bw)
+    # One-form pages use the width (8 Nov 2026): on a laptop the form is on the left and something useful on the right;
+    # on a phone the form comes first, and a photo-only side isn't shown (or downloaded)
+    lay = new()
+    for h, side_on_phone in (("#/signin", False), ("#/signup", True), ("#/verify", True), ("#/track", True)):
+        lay.goto(SITE + h); lay.wait_for_selector("[data-ref=page-side]", state="attached", timeout=20000); lay.wait_for_timeout(900)
+        box = lay.evaluate("""() => { const f = document.querySelector('.split > .narrow').getBoundingClientRect(), s = document.querySelector('[data-ref=page-side]').getBoundingClientRect();
+          return {fr: f.right, fl: f.left, sl: s.left, st: s.top, fb: f.bottom, sw: s.width, sh: s.height, vw: innerWidth}; }""")
+        if W >= 1024: check(f"{h}: form on the left, a side beside it using the rest of the width", box["sl"] > box["fr"] and box["sw"] > box["vw"] * 0.35 and box["fl"] < box["vw"] * 0.2, box)
+        elif side_on_phone: check(f"{h}: on a phone the side comes after the form", box["sh"] > 0 and box["st"] >= box["fb"] - 1, box)
+        else: check(f"{h}: on a phone the photo side isn't shown", box["sh"] == 0, box)
+    go(lay, "#/verify", "#code"); lay.fill("#code", "NOPE-NOPE-NOPE"); lay.click("#f button"); lay.wait_for_timeout(1500)
+    check("Verify: the answer appears in the side, beside the form", lay.locator("[data-ref=page-side] #out").count() == 1 and "What a check tells you" not in lay.inner_text("[data-ref=page-side]"))
     for pg_ in (d, s, p2):
         check("no sideways scroll on the guide or For you", not sideways(pg_))
     check("no script errors", not errors, errors[:3])

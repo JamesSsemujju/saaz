@@ -172,7 +172,7 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .depends{list-style:none;display:grid;gap:var(--sp-2);margin-top:var(--sp-4)}
 .depends li{display:flex;gap:var(--sp-3);align-items:baseline;color:var(--mut)}
 .depends li:before{content:"";width:8px;height:8px;border-radius:50%;border:2px solid var(--mut);flex:none;transform:translateY(-1px)}
-.split{display:grid;gap:var(--sp-7) var(--col-gap)}
+.split{display:grid;gap:var(--sp-7) var(--col-gap);grid-template-columns:minmax(0,1fr)}   /* one column on phones; 6 + 6 from 1024 */
 @media(min-width:1024px){.split{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}  /* 6 + 6 columns */
 .chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4)}
 .chips span{padding:var(--sp-1) 0;font-size:var(--fs-sm);color:var(--navy);font-weight:600;line-height:var(--lh-sm)}
@@ -181,7 +181,7 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .band.closing{border-top:1px solid var(--line)}
 .figure img{max-width:100%}
 /* keep long words from widening grids on narrow phones */
-.services,.split{grid-template-columns:minmax(0,1fr)}
+.services{grid-template-columns:minmax(0,1fr)}   /* 8 Nov 2026: .split was listed here too, which undid its 6 + 6 columns on every screen (Sell a car showed one column) */
 .services a{grid-template-columns:52px minmax(0,1fr)}
 .services a>span,.split>*{min-width:0;overflow-wrap:anywhere}
 @media(min-width:768px){.services{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.services.single{grid-template-columns:minmax(0,1fr)}.services a{grid-template-columns:52px minmax(0,1fr) 24px}}
