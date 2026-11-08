@@ -6,6 +6,7 @@
 // Secrets (Supabase dashboard, Edge Functions, Secrets; never in code or chat):
 //   ANTHROPIC_API_KEY   the Anthropic API key Saaz pays for. Without it Ask Saaz says it isn't set up and the filters still work.
 //   SAAZ_AI_MODEL       optional; default claude-haiku-5-5 (Anthropic's fastest model, 7 Nov 2026)
+//   ANTHROPIC_WORKSPACE_ID  only if the key was made without a workspace (Anthropic then requires this header)
 // Limits: each network address and the whole site have hourly/daily caps (settings ai_per_hour, ai_per_day; ai_allow in part 28).
 import { createClient } from "npm:@supabase/supabase-js@2.50.0";   // same pinned version as the other functions
 
@@ -83,7 +84,7 @@ export function system(catalog: unknown, previous: Filters | null): string {
 }
 
 type Turn = { role: "user" | "assistant"; text: string };
-export async function interpret(cfg: { key: string; model: string; base: string }, sys: string, turns: Turn[]) {
+export async function interpret(cfg: { key: string; model: string; base: string; workspace?: string }, sys: string, turns: Turn[]) {
   const messages = turns.map((t) => ({ role: t.role, content: t.text }));
   const body = (forced: boolean) => JSON.stringify({
     model: cfg.model, max_tokens: 800, system: sys, tools: [TOOL], messages,
@@ -96,12 +97,12 @@ export async function interpret(cfg: { key: string; model: string; base: string 
   for (const forced of [true, false]) {
     res = await fetch(cfg.base + "/v1/messages", {
       method: "POST", signal: AbortSignal.timeout(20000),
-      headers: { "x-api-key": cfg.key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      headers: { "x-api-key": cfg.key, "anthropic-version": "2023-06-01", "content-type": "application/json", ...(cfg.workspace ? { "anthropic-workspace-id": cfg.workspace } : {}) },
       body: body(forced),
     });
     if (res.status !== 400 || !forced) break;
   }
-  if (!res || !res.ok) throw new Error("model HTTP " + (res ? res.status : "none"));
+  if (!res || !res.ok) throw new Error("model HTTP " + (res ? res.status + " " + (await res.text()).slice(0, 300) : "none"));
   const data = await res.json() as { content?: { type: string; name?: string; input?: Record<string, unknown>; text?: string }[] };
   const call = (data.content ?? []).find((c) => c.type === "tool_use" && c.name === "show_cars");
   if (!call || !call.input) throw new Error("model gave no filters");
@@ -134,7 +135,9 @@ Deno.serve(async (req: Request) => {
   if (!key) return reply(200, { configured: false });
 
   const server = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  // The caller's address, for the per-person cap. The first x-forwarded-for entry is whatever the caller sent (pentest,
+  // 7 Nov 2026), so: Cloudflare's header first (set by the edge, the caller can't), then x-real-ip, then the LAST forwarded entry.
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || (req.headers.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean).pop() || "unknown";
   const day = new Date().toISOString().slice(0, 10);
   const { data: why } = await server.rpc("ai_allow", { p_who: await sha(ip + "|" + day + "|saaz") });
   if (why === "off") return reply(200, { configured: true, off: true });
@@ -146,10 +149,10 @@ Deno.serve(async (req: Request) => {
   const t1 = Date.now();
   let ai;
   try {
-    ai = await interpret({ key, model: Deno.env.get("SAAZ_AI_MODEL") || "claude-haiku-5-5", base: Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com" },
+    ai = await interpret({ key, model: Deno.env.get("SAAZ_AI_MODEL") || "claude-haiku-5-5", base: Deno.env.get("ANTHROPIC_BASE_URL") ?? "https://api.anthropic.com", workspace: Deno.env.get("ANTHROPIC_WORKSPACE_ID") || undefined },
       system(catalog, input.filters ? clean(input.filters) : null), [...history, { role: "user", text: message }]);
   } catch (e) {
-    console.error("ask-saaz:", (e as Error).message);
+    console.error("ask-saaz:", (e as Error).message);   // the reason shows in Supabase, Edge Functions, ask-saaz, Logs
     return reply(502, { error: "Ask Saaz couldn't answer just now. Use the filters below." });
   }
   const t2 = Date.now();

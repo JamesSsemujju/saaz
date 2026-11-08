@@ -241,6 +241,7 @@
     return S.db.functions.invoke("ask-saaz", { body: { message: msg, history: ask.history.slice(-6), filters: ask.filters } }).then(function (r) {
       if (!r.error) return r.data;
       var ctx = r.error.context;
+      if (ctx && ctx.status === 404) return { configured: false };   // the Edge Function isn't deployed yet
       return (ctx && ctx.json ? ctx.json().catch(function () { return {}; }) : Promise.resolve({})).then(function (b) { return { error: (b && b.error) || "Ask Saaz couldn't answer just now. Use the filters below." }; });
     }, function () { return { error: "Couldn't reach Saaz. Check your connection and try again." }; });
   }

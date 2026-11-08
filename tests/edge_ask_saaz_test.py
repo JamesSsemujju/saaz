@@ -110,6 +110,13 @@ try:
     ask({"message": "suv under 60m"}, ip="10.9.9.9"); ask({"message": "suv under 60m"}, ip="10.9.9.9")
     s, r, _ = ask({"message": "suv under 60m"}, ip="10.9.9.9")
     check("one person over the hourly cap: 429, plain words", s == 429 and "filters below" in r["error"], (s, r))
+    spoof = [ask({"message": "suv under 60m"}, ip="6.6.6.%d, 10.9.9.9" % k)[0] for k in range(3)]
+    check("pentest: changing the first forwarded address doesn't get round the cap", spoof == [429, 429, 429], spoof)
+    def ask_cf(cf, xff):
+        r = urllib.request.Request("http://127.0.0.1:8000/", data=json.dumps({"message": "suv under 60m"}).encode(), method="POST", headers={"Content-Type": "application/json", "X-Forwarded-For": xff, "CF-Connecting-IP": cf})
+        try: return urllib.request.urlopen(r, timeout=60).status
+        except urllib.error.HTTPError as e: return e.code
+    check("pentest: Cloudflare's address wins over a forged forwarded list", [ask_cf("10.7.7.7", "1.1.1.%d" % k) for k in range(3)] == [200, 200, 429])
     check("network addresses are not stored, only a hash", sql("select count(*) from ai_requests where who like '10.%%'")[0][0] == 0)
     sql("update settings set value='false'::jsonb where key='ai_search'")
     s, r, _ = ask({"message": "suv under 60m"}, ip="10.1.1.1")
