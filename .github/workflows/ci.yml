@@ -48,10 +48,13 @@ jobs:
       matrix:
         group: [db, edge, browser-a, browser-b, browser-c, audit]
     env:
-      SAAZ_TEST: ${{ github.workspace }}/../stk
-      SAAZ_LOGS: ${{ github.workspace }}/../logs
       PG_BIN: /usr/lib/postgresql/17/bin
     steps:
+      # The stack and the logs live in the runner's temp folder: no "..", which the upload step refuses (first CI run)
+      - name: Folders
+        run: |
+          echo "SAAZ_TEST=$RUNNER_TEMP/stk" >> "$GITHUB_ENV"
+          echo "SAAZ_LOGS=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: tests/requirements.txt }
@@ -63,12 +66,12 @@ jobs:
         run: python3 tests/run_suites.py --group ${{ matrix.group }}
       - name: Keep logs and screenshots
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: logs-${{ matrix.group }}
           retention-days: 14
           path: |
-            ${{ github.workspace }}/../logs
+            ${{ runner.temp }}/logs
             tests/*.png
             /var/tmp/pg.log
-            ${{ github.workspace }}/../stk/*.log
+            ${{ runner.temp }}/stk/*.log

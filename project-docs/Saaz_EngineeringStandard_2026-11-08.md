@@ -54,6 +54,8 @@ Everything is free: GitHub Actions, GitHub Pages, apt.postgresql.org, PyPI, npm.
 
 First run on GitHub, 8 Nov 2026: failed before any check, while installing. The pip package `actionlint-py` has no ready-made build, so installing it downloads actionlint from GitHub, and that download timed out (HTTP 504). Fixed at the cause: CI now gets every outside tool (deno, actionlint, PostgREST) through `tools/ci/fetch.sh`, which retries and checks a pinned checksum, and pip installs only ready-made builds (`PIP_ONLY_BINARY`). GitHub's own actions were moved to their Node 24 versions (checkout v5, setup-python v6, setup-node v5; Likely, confirmed only when the next run starts them).
 
+Second run: the static gate and the database and Edge Function groups passed on GitHub, on Postgres 17 like live (Certain). The four browser groups stopped before any test: the site copy step expected a folder that only existed on the machine the tests were written on, and the log upload refused a folder path with "..". Both fixed; the site copy was reproduced and checked from an empty folder, as on a new machine.
+
 ## 3. Standing rules for every change
 
 1. Read the existing code and what depends on it before changing it.

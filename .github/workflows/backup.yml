@@ -25,13 +25,14 @@ jobs:
     env:
       DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-      SAAZ_TEST: ${{ github.workspace }}/../stk
       PG_BIN: /usr/lib/postgresql/17/bin
     steps:
       - name: Secrets present
         run: |
           [ -n "$DB_URL" ] || { echo "::error::Add the SUPABASE_DB_URL secret (see the top of backup.yml)."; exit 1; }
           [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::Add the BACKUP_PASSPHRASE secret (see the top of backup.yml)."; exit 1; }
+      - name: Folders
+        run: echo "SAAZ_TEST=$RUNNER_TEMP/stk" >> "$GITHUB_ENV"
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "3.13" }
@@ -43,7 +44,7 @@ jobs:
         run: bash tools/backup/dump.sh "$RUNNER_TEMP/backup"
       # Anyone who can see the repository can download workflow files. The backup is encrypted, so only the passphrase opens it.
       - name: Keep the backup (encrypted) for 30 days
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: saaz-db-${{ github.run_id }}
           path: ${{ runner.temp }}/backup
