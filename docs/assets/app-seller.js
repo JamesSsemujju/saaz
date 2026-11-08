@@ -274,7 +274,8 @@
       "<section class='hero sellhero' data-ref='sell-hero'><div class='wrap'>" +
         "<div class='sellcopy'><h1 class='display'>Your car deserves the right buyer.</h1>" +
         "<p class='sub'>Free to list. A certified garage inspects your car, buyers see the report, and you decide which offers to take.</p>" +
-        "<div class='row heroact'>" + cta("Start selling your car") + "<button type='button' class='btn ghost' id='tohow'>How it works</button></div></div>" +
+        "<div class='row heroact'>" + cta("Start selling your car") + "<button type='button' class='btn ghost' id='tohow'>How it works</button></div>" +
+        "<p class='guide-invite' data-ref='sell-guide'>Not ready yet? <a href='#/guide?for=sell'>Let Saaz guide you</a> towards a fair sale: what to prepare, and what cars like yours sell for.</p></div>" +
         "<div class='tryit' data-ref='sell-try'><h2>Your car, the way buyers will see it</h2>" +
           "<form id='tf' class='tryfields' autocomplete='off'>" + field("make", "Make", "", "Toyota") + field("model", "Model", "", "Harrier") +
             field("year", "Year", "number", "2015") + field("mileage", "Mileage (km)", "number", "78000") +
@@ -363,7 +364,8 @@
 
   // ---------- My cars ----------
   S.carRows = function (rows, saaz) {
-    if (!rows.length) return "<div class='empty'><b>No cars yet</b><span><a href='#/sell/new" + (saaz ? "?saaz=1" : "") + "'>List a car</a></span></div>";
+    if (!rows.length) return "<div class='empty'><b>No cars yet</b><span><a href='#/sell/new" + (saaz ? "?saaz=1" : "") + "'>List a car</a>" +
+      (saaz ? "" : " or <a href='#/guide?for=sell' data-ref='sell-guide'>get a plan to sell first</a>: what to prepare and what cars like yours sell for") + "</span></div>";
     return "<ul class='rows'>" + rows.map(function (l) {
       var c = l.conversation;
       return "<li><a href='#/my/cars/" + l.id + "'><div class='thumb'>" + (l.photos[0] ? "<img src='" + esc(S.photo(l.photos[0])) + "' alt='' loading='lazy'>" : "") + "</div><div class='grow'>" +

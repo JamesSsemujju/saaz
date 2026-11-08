@@ -262,10 +262,12 @@ with sync_playwright() as pw:
         go(pg_, h); pg_.wait_for_timeout(500)
         txt = pg_.inner_text("#view").lower()
         check(f"no 'review' wording on {h}", " review" not in txt and "reviewed" not in txt, [l for l in txt.splitlines() if "review" in l][:3])
-    # Sign up as a seller lands on My cars
+    # Sign up as a seller: since 8 Nov 2026 lands in Let Saaz guide you (selling), which can be skipped to My cars
     nsel = ctx("newseller"); go(nsel, "#/signup"); nsel.check("input[name=as][value=seller]"); nsel.fill("input[name=name]", "Sara Seller"); nsel.fill("input[name=email]", "sara@x.test")
     nsel.fill("input[name=mobile]", "+256 700 000 111"); nsel.fill("input[name=password]", "demo1234"); nsel.click("form button"); nsel.wait_for_timeout(1500)
-    check("sign-up as seller lands on My cars", "#/my/cars" in nsel.url and "My cars" in nsel.inner_text("#view"), nsel.url)
+    check("sign-up as seller lands in the guide, on the selling question", "#/guide" in nsel.url and "selling" in nsel.inner_text(".turn.current .guide-q"), nsel.url)
+    nsel.click("#gskip"); nsel.wait_for_timeout(1200)
+    check("skipping the guide as a seller opens My cars", "#/my/cars" in nsel.url and "My cars" in nsel.inner_text("#view"), nsel.url)
     # Uganda only, East Africa Time, no account enumeration
     for h in ["#/signup", "#/browse", "#/selling", "#/garage/apply"]:
         go(pub, h); pub.wait_for_timeout(300)

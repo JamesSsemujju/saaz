@@ -317,8 +317,8 @@
   S.signOut = function (notice) {
     if (S._signingOut) return; S._signingOut = true;
     var done = function () {
-      S.state.roles = null; S.state.session = null; S.after = null;
-      try { localStorage.removeItem("saaz-mode"); Object.keys(localStorage).forEach(function (k) { if (/^sb-.*-auth-token/.test(k) || /^saaz-build-/.test(k) || /^saaz-sell/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+      S.state.roles = null; S.state.session = null; S.after = null; delete S.state.goals;
+      try { localStorage.removeItem("saaz-mode"); Object.keys(localStorage).forEach(function (k) { if (/^sb-.*-auth-token/.test(k) || /^saaz-build-/.test(k) || /^saaz-sell/.test(k) || k === GOALS_KEY) localStorage.removeItem(k); }); } catch (e) {}
       try { if (notice) sessionStorage.setItem("saaz-bye", notice); } catch (e) {}
       location.replace(location.origin + S.site);
     };
@@ -332,6 +332,56 @@
   S.inAdmin = function () { return S.isAdmin() && S.mode() === "admin"; };
   S.leaveAdmin = function () { S.mode("buyer"); S.toast("You left Admin. Your account menu takes you back while your admin session lasts."); S.go("#/browse"); };
   S.me = function () { return (S.state.roles && S.state.roles.profile) || {}; };
+  // ---------- Goals (8 Nov 2026, part 30): what a person told "Let Saaz guide you" ----------
+  // Preferences only, never permissions. A visitor's answers stay on this device (GOALS_KEY) until they have an account; then
+  // they move to the account (save_goals) so they follow the person to any phone. If part 30 isn't live yet, the device keeps them.
+  var GOALS_KEY = "saaz-goals";
+  function localGoals() { try { return JSON.parse(localStorage.getItem(GOALS_KEY) || "null"); } catch (e) { return null; } }
+  function keepLocal(g) { try { if (g) localStorage.setItem(GOALS_KEY, JSON.stringify(g)); else localStorage.removeItem(GOALS_KEY); } catch (e) {} }
+  function mergeGoals(g, p) {
+    g = g || { buying: false, selling: false, buyer: {}, seller: {} };
+    var out = { buying: "buying" in p ? !!p.buying : !!g.buying, selling: "selling" in p ? !!p.selling : !!g.selling,
+      buyer: p.reset ? {} : Object.assign({}, g.buyer), seller: p.reset ? {} : Object.assign({}, g.seller),
+      step: "step" in p ? p.step : g.step, finished_at: p.reset ? null : g.finished_at || (p.finished ? new Date().toISOString() : null) };
+    ["buyer", "seller"].forEach(function (k) { if (p[k]) Object.keys(p[k]).forEach(function (a) { if (p[k][a] == null) delete out[k][a]; else out[k][a] = p[k][a]; }); });
+    return out;
+  }
+  S.goalsOnAccount = null;   // true once the account's goals were read (part 30 live); false: kept on this device
+  S.goals = function (fresh) {
+    if (!S.signedIn() || !S.db) return Promise.resolve(localGoals());
+    if (S.state.goals !== undefined && !fresh) return Promise.resolve(S.state.goals);
+    return S.rpc("my_goals").then(function (g) {
+      S.goalsOnAccount = true;
+      var here = localGoals();   // answered before signing in: move them to the account once, then forget them here
+      if (here && (!g || !g.finished_at || (here.finished_at && !g.finished_at))) {
+        return S.rpc("save_goals", { p: { buying: here.buying, selling: here.selling, buyer: here.buyer || {}, seller: here.seller || {}, step: here.step || null, finished: !!here.finished_at } })
+          .then(function (s) { keepLocal(null); return s; });
+      }
+      if (here) keepLocal(null);
+      return g;
+    }, function () { S.goalsOnAccount = false; return localGoals(); }).then(function (g) { S.state.goals = g || null; return S.state.goals; });
+  };
+  S.saveGoals = function (p) {
+    var next = mergeGoals(S.state.goals !== undefined && S.signedIn() ? S.state.goals : localGoals(), p);
+    if (!S.signedIn() || S.goalsOnAccount === false || !S.db) { keepLocal(next); if (S.signedIn()) S.state.goals = next; return Promise.resolve(next); }
+    return S.rpc("save_goals", { p: p }).then(function (g) { S.state.goals = g; return g; });
+  };
+  // A new account: its goal (buy, sell or both) is saved, then the guide continues from there (it can be skipped).
+  // Someone who answered the guide before signing up goes straight to For you with those answers on their account.
+  S.afterSignup = function (as) {
+    var g = { buying: as !== "seller", selling: as === "seller" || as === "both" };
+    return S.goals(true).then(function (have) {
+      if (have && have.finished_at) return "#/for-you";
+      return S.saveGoals(g).then(function () { return "#/guide?welcome=1"; });
+    }).catch(function () { return "#/guide?welcome=1"; });
+  };
+  // Where someone lands after signing in: where they were going, else a buyer with goals gets For you, else the usual start
+  S.landing = function () {
+    var next = S.after; S.after = null;
+    if (next && next !== "#/signin" && next !== "#/signup") return Promise.resolve(next);
+    if (S.mode() !== "buyer") return Promise.resolve(S.home());
+    return S.goals().then(function (g) { return g && g.finished_at ? "#/for-you" : S.home(); }, function () { return S.home(); });
+  };
 
   // ---------- router ----------
   S.route = function (pattern, handler, need) { S.routes.push({ re: new RegExp("^" + pattern + "$"), handler: handler, need: need }); };
@@ -365,7 +415,7 @@
     var right;
     if (r && r.signed_in) {
       var p = S.me(), cur = area || (S.inAdmin() ? "admin" : "buyer");
-      right = "<a class='hide-s' href='#/browse?saved=1'" + on(/saved=1/.test(location.hash)) + ">Saved</a>" +
+      right = "<a class='hide-s' href='#/for-you'" + on(path === "/for-you" || path === "/guide") + ">For you</a><a class='hide-s' href='#/browse?saved=1'" + on(/saved=1/.test(location.hash)) + ">Saved</a>" +
         "<a class='hide-s' href='#/offers'" + on(path === "/offers" || /^\/deals\//.test(path)) + ">My offers</a>" +
         "<a href='#/inbox' class='inbox'" + on(path === "/inbox") + ">Inbox<b id='unread' hidden></b></a>" +
         "<a class='sellbtn' data-ref='sell-btn' href='#/sell/new'>Sell a car</a>" +
@@ -376,7 +426,7 @@
         }).join("") +
         (r.admin_account && !S.isAdmin() && area !== "garage" && S.mode() === "seller" ? "<hr><a href='#/admin/verify' class='adminentry'>Admin panel <small>password and authenticator</small></a>" : "") +
         (S.inAdmin() ? "<hr><button type='button' id='leaveadmin'>Leave Admin</button>" : "") +
-        "<hr><a class='show-s' href='#/browse?saved=1'>Saved</a><a class='show-s' href='#/offers'>My offers</a>" +
+        "<hr><a class='show-s' href='#/for-you'>For you</a><a class='show-s' href='#/browse?saved=1'>Saved</a><a class='show-s' href='#/offers'>My offers</a>" +
         "<a href='#/account'>My account</a><button type='button' id='signout'>Sign out</button></div></details>";
     } else {
       right = "<a href='#/signin'" + on(path === "/signin") + ">Sign in</a><a class='hide-s' href='#/signup'" + on(path === "/signup") + ">Create account</a><a class='sellbtn' data-ref='sell-btn' href='#/sell'>Sell a car</a>";
@@ -470,7 +520,7 @@
   // goes there, in the same order as before (later files use earlier ones). Signed-in people get their own area's code
   // in the background once the page is idle, so their first tap there is quick too.
   var BUNDLES = {
-    seller: ["app-seller"], garage: ["app-seller", "app-garage"], notify: ["app-notify"], promotions: ["app-promotions"],
+    seller: ["app-seller"], garage: ["app-seller", "app-garage"], notify: ["app-notify"], promotions: ["app-promotions"], guide: ["app-guide"],
     admin: ["app-seller", "app-garage", "app-admin", "app-reports", "app-promotions", "app-notify"]
   };
   S.bundleFor = function (path) {
@@ -478,6 +528,7 @@
     if (/^\/garage(\/|$)/.test(path)) return "garage";
     if (/^\/(sell|my|offers|deals)(\/|$)/.test(path)) return "seller";
     if (/^\/promotions\//.test(path)) return "promotions";
+    if (path === "/guide" || path === "/for-you") return "guide";
     if (path === "/account") return "notify";
     return null;
   };
@@ -536,7 +587,8 @@
         else {
           if (NEXT === "seller" || NEXT === "garage") S.mode(NEXT);
           if (NEXT === "sellnew") S.mode("seller");
-          var land = link.type === "invite" ? "#/reset?first=1" : link.type === "recovery" ? "#/reset" : (NEXT === "sellnew" ? "#/sell/new" : NEXT === "seller" ? "#/my/cars" : "#/browse");
+          var land = link.type === "invite" ? "#/reset?first=1" : link.type === "recovery" ? "#/reset" : (NEXT === "sellnew" ? "#/sell/new" :
+            link.type === "signup" ? "#/guide?welcome=1&as=" + (NEXT === "seller" || NEXT === "both" ? NEXT : "buyer") : NEXT === "seller" ? "#/my/cars" : "#/browse");
           history.replaceState(null, "", location.pathname + land);
         }
         S.render(); if (link.type === "signup") S.toast("Email confirmed. Welcome to Saaz.");
@@ -635,7 +687,7 @@
           S.mode("garage"); S.go("#/garage");
         });
         S.mode(f.as);
-        var next = S.after; S.after = null; S.go(next && next !== "#/signin" ? next : S.home());
+        return S.landing().then(S.go);
       }).catch(function (e2) { err.textContent = S.friendly(e2); b.disabled = false; });
     };
   });
@@ -643,10 +695,14 @@
   S.route("/signup", function (v) {
     // Came from "Start selling" on #/sell: seller is ticked, and the email link brings them back to the listing form (next=sellnew)
     var selling = /^#\/sell\/new/.test(S.after || "");
-    var nextFor = function (as) { return as === "seller" ? (selling ? "sellnew" : "seller") : "buyer"; };
+    // 8 Nov 2026: "Both" joins Buy and Sell (one account does both). After the account exists, the guide picks up the goal
+    // (skippable), unless they came to list a car right now. Answers given before signing up move to the account.
+    var nextFor = function (as) { return as === "seller" ? (selling ? "sellnew" : "seller") : as === "both" ? "both" : "buyer"; };
+    var pre = new URLSearchParams((location.hash.split("?")[1] || "")).get("as");
     v.innerHTML = "<div class='narrow'><h1>Create your Saaz account</h1><p class='lead'>" + (selling ? "One account to sell and buy. Next you add your car." : "One account to buy and sell.") + "</p>" +
-      "<form id='f' class='stack'><fieldset class='seg'><legend>I'm here to</legend><label><input type='radio' name='as' value='buyer'" + (selling ? "" : " checked") + "><span>Buy a car</span></label>" +
-      "<label><input type='radio' name='as' value='seller'" + (selling ? " checked" : "") + "><span>Sell a car</span></label></fieldset>" +
+      "<form id='f' class='stack'><fieldset class='seg'><legend>I'm here to</legend><label><input type='radio' name='as' value='buyer'" + (selling || pre === "seller" || pre === "both" ? "" : " checked") + "><span>Buy a car</span></label>" +
+      "<label><input type='radio' name='as' value='seller'" + (selling || pre === "seller" ? " checked" : "") + "><span>Sell a car</span></label>" +
+      "<label><input type='radio' name='as' value='both'" + (!selling && pre === "both" ? " checked" : "") + "><span>Both</span></label></fieldset>" +
       "<label>Full name<input name='name' autocomplete='name' required minlength='2'></label>" +
       "<label>Email<input name='email' type='email' autocomplete='email' required></label>" +
 
@@ -657,13 +713,13 @@
     S.$("#f").onsubmit = function (e) {
       e.preventDefault(); var f = S.form(e.target), err = S.$("#err"), b = e.target.querySelector("button");
       b.disabled = true; err.textContent = "";
-      S.db.auth.signUp({ email: f.email, password: f.password, options: { data: { name: f.name, country: "UG", mobile: f.mobile, as: f.as === "seller" ? "seller" : "buyer" }, emailRedirectTo: location.origin + location.pathname + "?next=" + nextFor(f.as) } })
+      S.db.auth.signUp({ email: f.email, password: f.password, options: { data: { name: f.name, country: "UG", mobile: f.mobile, as: f.as === "seller" ? "seller" : f.as === "both" ? "both" : "buyer" }, emailRedirectTo: location.origin + location.pathname + "?next=" + nextFor(f.as) } })
         .then(function (r) {
           if (r.error) throw r.error;
           if (r.data.user && r.data.user.identities && !r.data.user.identities.length) throw new Error("exists");
           if (!r.data.session) {
             b.disabled = false;
-            S.popup("Check your email", "<p>We sent a link to <strong>" + S.esc(f.email) + "</strong>. Open it to confirm your email; it signs you in" + (f.as === "seller" ? (selling ? " and opens the form to list your car" : " and takes you to My cars") : "") + ".</p><p class='note'>Nothing after a few minutes? Check spam.</p>", [
+            S.popup("Check your email", "<p>We sent a link to <strong>" + S.esc(f.email) + "</strong>. Open it to confirm your email; it signs you in" + (selling ? " and opens the form to list your car" : "") + ".</p><p class='note'>Nothing after a few minutes? Check spam.</p>", [
               { text: "Resend email", click: function (close, el) {
                 el.disabled = true;
                 S.db.auth.resend({ type: "signup", email: f.email, options: { emailRedirectTo: location.origin + location.pathname + "?next=" + nextFor(f.as) } })
@@ -673,7 +729,9 @@
               { text: "OK", primary: true, click: function (close) { close(); S.go("#/signin"); } }]);
             return;
           }
-          S.mode(f.as === "seller" ? "seller" : "buyer"); S.toast("Welcome to Saaz."); S.go(S.after || (f.as === "seller" ? "#/my/cars" : "#/browse"));
+          S.mode(f.as === "seller" ? "seller" : "buyer"); S.toast("Welcome to Saaz.");
+          if (S.after) return S.go(S.after);
+          return S.loadRoles().then(function () { return S.afterSignup(f.as); }).then(S.go);
         }).catch(function (e2) {
           var m = S.friendly(e2);
           // Same answer whether or not the email is taken, so the form can't be used to find out who has an account
@@ -731,7 +789,10 @@
             S.mode("garage"); S.toast(ty === "invite" ? "Password saved. Welcome to " + (roles.garage.name || "your garage") + "." : "Password saved."); S.go("#/garage");
           });
         }
-        if (ty === "signup") { S.mode(meta.as === "seller" ? "seller" : "buyer"); S.toast("Email confirmed. Welcome to Saaz."); return S.go(NEXT === "sellnew" ? "#/sell/new" : meta.as === "seller" ? "#/my/cars" : "#/browse"); }
+        if (ty === "signup") {
+          S.mode(meta.as === "seller" ? "seller" : "buyer"); S.toast("Email confirmed. Welcome to Saaz.");
+          return NEXT === "sellnew" ? S.go("#/sell/new") : S.afterSignup(meta.as).then(S.go);
+        }
         if (ty === "email_change") { S.toast("New email confirmed."); return S.go("#/account"); }
         S.toast(pw ? "Password saved." : "Signed in."); S.go(S.home());
       }).catch(function (x) { if (x) { err.textContent = S.friendly(x); b.disabled = false; } });
@@ -763,7 +824,17 @@
       "<section><h2>Password</h2><form id='pw' class='stack'><label>New password (8 characters or more)<input name='password' type='password' minlength='8' required autocomplete='new-password'></label>" +
       "<label>Type it again<input name='again' type='password' minlength='8' required autocomplete='new-password'></label><p class='err' id='pwerr' role='alert'></p><button class='btn'>Change password</button></form></section>" +
       "<section><h2>Email</h2><p>Now: <b>" + S.esc(p.email) + "</b></p><form id='em' class='stack'><label>New email<input name='email' type='email' required autocomplete='email'></label>" +
-      "<p class='err' id='emerr' role='alert'></p><button class='btn'>Change email</button><p class='note'>Saaz sends a confirmation link. The change only happens once it is opened.</p></form></section><div id='acctmsg'></div></div>";
+      "<p class='err' id='emerr' role='alert'></p><button class='btn'>Change email</button><p class='note'>Saaz sends a confirmation link. The change only happens once it is opened.</p></form></section>" +
+      "<section data-ref='account-goals'><h2>What you're here to do</h2><div id='mygoals'><p class='note'>Loading…</p></div></section><div id='acctmsg'></div></div>";
+    // 8 Nov 2026: goals can change any time, from here or For you, without starting over. They change what Saaz shows, never what the account may do.
+    S.goals().then(function (g) {
+      var el = S.$("#mygoals"); if (!el) return;
+      var w = g && g.buying && g.selling ? "Buy and sell" : g && g.selling ? "Sell a car" : g && g.buying ? "Buy a car" : "";
+      el.innerHTML = w ? "<p><b>" + w + "</b>. Saaz uses your answers for <a href='#/for-you'>For you</a>.</p><div class='row'><a class='btn ghost' href='#/guide?q=intent'>Change what you're here to do</a>" +
+          "<a class='btn text' href='#/for-you'>Change your answers</a><button type='button' class='btn text' id='goalsreset'>Start over</button></div>"
+        : "<p>Not set. <a href='#/guide'>Answer a few questions</a> and Saaz shows the cars that fit you, or a plan to sell yours.</p>";
+      var rs = S.$("#goalsreset"); if (rs) rs.onclick = function () { S.confirmBtn(rs, function () { return S.saveGoals({ reset: true, buying: false, selling: false, step: null }).then(function () { S.toast("Your answers are cleared."); S.render(); }); }); };
+    });
     if (S.accountMessages) S.accountMessages(S.$("#acctmsg"));
     S.$("#f").onsubmit = function (e) { e.preventDefault(); var f = S.form(e.target); S.act(e.target.querySelector("button"), function () { return S.rpc("update_profile", { p_name: f.name, p_country: "UG", p_mobile: f.mobile }); }, "Saved."); };
     S.$("#pw").onsubmit = function (e) {

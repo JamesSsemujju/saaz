@@ -424,8 +424,13 @@
   // Part 28: buyers who asked Saaz to import a car (from Ask Saaz)
   var IMPORT_WORD = { new: "New", contacted: "Called", closed: "Closed" };
   A("/imports", function (v) {
-    return S.rpc("admin_import_requests").then(function (rows) {
-      page(v, "imports", "<div class='pagehead'><h2>Import requests</h2></div><p class='lead'>Buyers who asked Saaz to import a car after Ask Saaz found nothing right. Call them on the number given.</p>" +
+    // 8 Nov 2026: beside the requests, what buyers told "Let Saaz guide you" they want, as totals only (part 30). No names.
+    return Promise.all([S.rpc("admin_import_requests"), S.rpc("admin_goal_summary").catch(function () { return null; })]).then(function (res) {
+      var rows = res[0], gs = res[1];
+      var tally = function (title, o) { var k = Object.keys(o || {}).sort(function (a, b) { return o[b] - o[a]; }); return k.length ? "<p><b>" + title + ":</b> " + k.map(function (x) { return esc(x) + " " + o[x]; }).join(" · ") + "</p>" : ""; };
+      var want = gs ? "<section data-ref='buyer-wants'><h3>What buyers say they want</h3><p class='note'>From the answers people gave Let Saaz guide you. Totals only; groups under 3 people are hidden.</p>" +
+        "<p>" + gs.buying + " buying · " + gs.selling + " selling</p>" + tally("Budget", gs.budget) + tally("Body types", gs.bodies) + tally("Makes", gs.makes) + tally("Buyer stage", gs.buyer_stage) + tally("Seller stage", gs.seller_stage) + "</section>" : "";
+      page(v, "imports", "<div class='pagehead'><h2>Import requests</h2></div><p class='lead'>Buyers who asked Saaz to import a car after Ask Saaz or For you found nothing right. Call them on the number given.</p>" + want +
         table(["When", "Buyer", "Mobile", "What they want", "Status"], rows.map(function (r) {
           return "<tr><td>" + S.when(r.at) + "</td><td>" + esc(r.name || r.email) + "<small> " + esc(r.email) + "</small></td><td>" + esc(r.mobile || "") + "</td><td>" + esc(r.wanted) + "</td><td>" +
             "<select data-imp='" + r.id + "' aria-label='Status'>" + ["new", "contacted", "closed"].map(function (k) { return "<option value='" + k + "'" + (k === r.status ? " selected" : "") + ">" + IMPORT_WORD[k] + "</option>"; }).join("") + "</select></td></tr>";

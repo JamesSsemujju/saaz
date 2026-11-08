@@ -1,0 +1,57 @@
+# Backup: every night, a logical backup of the live database, encrypted, kept 30 days as a workflow file, and
+# proved restorable the same night. Also checks the live database still matches the repo's parts (schema drift).
+# Saaz is on Supabase's Free plan, which has no automatic backups (Supabase docs, Database Backups, 8 Nov 2026). This is the backup.
+# Read-only on production: pg_dump and a few SELECTs. Nothing is written to the live database.
+#
+# One-time setup (James, GitHub, Settings, Secrets and variables, Actions, New repository secret). Never paste these into a chat:
+#   SUPABASE_DB_URL     Supabase dashboard, Connect, "Session pooler" connection string, with the database password filled in.
+#                       (The direct connection is IPv6 only and GitHub's machines can't reach it.)
+#   BACKUP_PASSPHRASE   a long passphrase you invent and also keep in your password manager. Without it no backup can be opened,
+#                       by anyone, including you. Losing it loses the backups.
+# Without the secrets the job stops at the first step and says so (and emails you as a failed run).
+name: Backup
+on:
+  schedule:
+    - cron: "41 0 * * *"   # 03:41 in Kampala, the quietest hour
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      SAAZ_TEST: ${{ github.workspace }}/../stk
+      PG_BIN: /usr/lib/postgresql/17/bin
+    steps:
+      - name: Secrets present
+        run: |
+          [ -n "$DB_URL" ] || { echo "::error::Add the SUPABASE_DB_URL secret (see the top of backup.yml)."; exit 1; }
+          [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::Add the BACKUP_PASSPHRASE secret (see the top of backup.yml)."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Install Postgres 17 tools and the local stack
+        run: |
+          python -m pip install -q -r tests/requirements.txt
+          bash tools/ci/setup_stack.sh
+      - name: Back up the live database
+        run: bash tools/backup/dump.sh "$RUNNER_TEMP/backup"
+      # Anyone who can see the repository can download workflow files. The backup is encrypted, so only the passphrase opens it.
+      - name: Keep the backup (encrypted) for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: saaz-db-${{ github.run_id }}
+          path: ${{ runner.temp }}/backup
+          retention-days: 30
+          if-no-files-found: error
+      - name: Prove it restores (into a throwaway local database)
+        run: |
+          bash tests/stack/fresh.sh
+          bash tools/backup/restore_drill.sh "$RUNNER_TEMP/backup" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Schema drift (live database against the repo's parts)
+        run: |
+          bash tests/stack/fresh.sh
+          python3 tools/ci/schema_drift.py

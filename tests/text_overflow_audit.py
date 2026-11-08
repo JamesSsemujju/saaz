@@ -63,7 +63,7 @@ with sync_playwright() as pw:
         pg.goto(ROOT + "history/"); pg.fill("#vin", "JTMBFREV3HD123456"); pg.click("#vinform button"); pg.wait_for_timeout(800); audit("VIN decoder result")
         # App pages (public and signed in)
         app = ROOT + "app/"
-        for h in ["#/browse", "#/selling", "#/verify?code=" + (code or "X"), "#/report/" + (code or "X"), "#/how", "#/signin", "#/signup", "#/garage/apply"] + (["#/car/" + row[1]] if row else []):
+        for h in ["#/guide?for=buy", "#/for-you", "#/browse", "#/selling", "#/verify?code=" + (code or "X"), "#/report/" + (code or "X"), "#/how", "#/signin", "#/signup", "#/garage/apply"] + (["#/car/" + row[1]] if row else []):
             pg.goto("about:blank"); pg.goto(app + h); pg.wait_for_timeout(900); audit("app " + h.split("?")[0])
         for email, as_, hashes in [("sam@x.test", "seller", ["#/my/cars", "#/sell/new", "#/offers", "#/inbox"] + (["#/my/cars/" + str(row[0])] if row else [])),
                                    ("gus@garage.test", "garage", ["#/garage", "#/garage/team"]),

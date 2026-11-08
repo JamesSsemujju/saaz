@@ -132,6 +132,9 @@ for who, uid in OUTSIDERS.items():
                 # Part 24: your own message settings and your own phone check codes (only rows of the caller may change)
                 own = own or (fn in ("set_notify_prefs", "phone_send_code", "phone_check_code") and uid is not None and set(diff) <= {"public.notify_prefs", "public.phone_codes", "public.outbox"}
                               and su("select count(*) from (select user_id from notify_prefs union all select user_id from phone_codes union all select user_id from outbox where kind='phone_code') x where user_id <> all(%s::uuid[])", ([str(E), str(P), str(O)],))[0][0] == 0)
+                # Part 30: your own goals (the row is keyed by the caller; nobody else's goals may appear or change)
+                own = own or (fn == "save_goals" and uid is not None and diff == ["public.user_goals"]
+                              and su("select count(*) from user_goals where user_id <> all(%s::uuid[])", ([str(E), str(P), str(O)],))[0][0] == 0)
                 if not own: changed_by.append((who, fn, diff))
                 before = now
 print("function calls made:", calls)

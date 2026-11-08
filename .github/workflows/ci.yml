@@ -1,0 +1,73 @@
+# CI: every change is checked before it can reach the live site.
+# Runs on every push and pull request, and when Deploy asks for it. Free on GitHub for this repository.
+# Static gate (lint, types, unit tests, build, budgets, secrets, vulnerabilities) first; then the database, Edge Function and
+# browser suites in parallel against a local copy of the stack (Postgres 17 like live, PostgREST, Supabase stand-ins).
+# Nothing here touches the live database or the live site. Full details: project-docs/Saaz_EngineeringStandard_2026-11-08.md
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "22"
+  DENO_VERSION: "2.1.4"
+jobs:
+  static:
+    name: Static gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: tests/requirements.txt }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: Install tools
+        run: |
+          python -m pip install -q -r tests/requirements.txt
+          curl -fsSL -o /tmp/deno.zip "https://github.com/denoland/deno/releases/download/v${DENO_VERSION}/deno-x86_64-unknown-linux-gnu.zip"
+          sudo unzip -oq /tmp/deno.zip -d /usr/local/bin
+      - name: Static gate
+        run: bash tools/ci/static.sh
+
+  suites:
+    name: Tests (${{ matrix.group }})
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [db, edge, browser-a, browser-b, browser-c, audit]
+    env:
+      SAAZ_TEST: ${{ github.workspace }}/../stk
+      SAAZ_LOGS: ${{ github.workspace }}/../logs
+      PG_BIN: /usr/lib/postgresql/17/bin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: tests/requirements.txt }
+      - name: Install the stack
+        run: |
+          python -m pip install -q -r tests/requirements.txt
+          bash tools/ci/setup_stack.sh
+      - name: Run ${{ matrix.group }}
+        run: python3 tests/run_suites.py --group ${{ matrix.group }}
+      - name: Keep logs and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.group }}
+          retention-days: 14
+          path: |
+            ${{ github.workspace }}/../logs
+            tests/*.png
+            /var/tmp/pg.log
+            ${{ github.workspace }}/../stk/*.log

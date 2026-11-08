@@ -11,6 +11,9 @@ The system audit, module inventory, workflows, data model, roles, email findings
 3. Commit `src/` and `docs/`.
 4. Publishing (8 Nov 2026): GitHub Actions publishes, and only after CI passes. One time: Settings, Pages, Source: "GitHub Actions" (was `main` /docs). Roll back from Actions, Deploy, Run workflow.
 
+## Let Saaz guide you and For you (8 Nov 2026; part 30 not live yet)
+A conversation that asks what someone wants (buy, sell or both), then shapes For you: cars that fit, or a plan to sell with real prices. Replaces the empty My cars a new seller used to land on. Decisions, journeys and what each answer changes: `project-docs/Saaz_GuidedJourneys_2026-11-08.md`.
+
 ## Engineering standard (8 Nov 2026)
 CI on every push, gated deploy with a live check, rollback, nightly encrypted backups with a restore drill, schema drift check, monitoring every 3 hours, performance budgets. Rules for every change and the runbooks: `project-docs/Saaz_EngineeringStandard_2026-11-08.md`. Fast local gate: `bash tools/ci/static.sh`. Suites: `python3 tests/run_suites.py --all`.
 

@@ -46,7 +46,7 @@ SUITES = [
         ("browser_admin_preview_test", "browser-b", None), ("browser_build_test", "browser-b", None),
         ("browser_custom_audience_test", "browser-b", None), ("browser_navigation_test", "browser-b", None),
         ("browser_notify_test", "browser-b", None), ("browser_promotions_test", "browser-b", None),
-        ("browser_open_market_test", "browser-c", None), ("browser_ask_saaz_test", "browser-c", None),
+        ("browser_open_market_test", "browser-c", None), ("browser_ask_saaz_test", "browser-c", None), ("browser_guide_test", "browser-c", None),
         ("browser_reports_test", "browser-c", [["python3", "tests/db_reports_test.py"]]),
         ("browser_reports_2_test", "browser-c", [["python3", "tests/db_reports_2_test.py"]])] for w in (390, 1280)],
     *[S(n, ["python3", f"tests/{n}.py", SITE], "browser-c") for n in (

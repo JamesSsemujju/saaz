@@ -1,0 +1,81 @@
+# Deploy: the live site changes only when CI has passed on that exact commit.
+# - Push to main: CI runs (ci.yml); when it passes, this builds that commit and publishes it to GitHub Pages, then checks the
+#   live site answers with that build. If the check fails, the run fails and GitHub emails James.
+# - Roll back: Actions, Deploy, "Run workflow", type the commit id (or tag) of the last good version. It is rebuilt from that
+#   commit and published in about a minute, without changing main. Fix forward afterwards.
+# One-time setting (James): Settings, Pages, Build and deployment, Source: "GitHub Actions". Until then Pages keeps serving
+# docs/ from main and this workflow's publish step fails with a clear message.
+name: Deploy
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit id or tag to publish (rollback). Leave empty for the latest main."
+        required: false
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      stamp: ${{ steps.stamp.outputs.stamp }}
+      sha: ${{ steps.stamp.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.event.workflow_run.head_sha || 'main' }}
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Build stamp (commit date and id, shown on Build Assistant notes and checked after publishing)
+        id: stamp
+        run: |
+          sha=$(git rev-parse --short=7 HEAD)
+          echo "stamp=$(git log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M' HEAD) $sha" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Build
+        env: { SAAZ_BUILD_STAMP: "${{ steps.stamp.outputs.stamp }}" }
+        run: |
+          python -m pip install -q -r tests/requirements.txt
+          python3 build.py
+          python3 tools/ci/budgets.py
+          python3 tools/ci/secret_scan.py docs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: docs }
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  verify:
+    name: Live check after publishing
+    needs: [build, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the live site serves this build
+        run: python3 tools/ci/live_check.py --expect-build "${{ needs.build.outputs.stamp }}" --wait 300
+      - name: If this fails
+        if: failure()
+        run: |
+          echo "::error::The live site did not pass its check after publishing ${{ needs.build.outputs.sha }}."
+          echo "Roll back: Actions, Deploy, Run workflow, ref = the last commit whose Deploy passed. See the engineering standard, Rollback."

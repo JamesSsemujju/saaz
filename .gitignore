@@ -1,0 +1,10 @@
+# Local and generated files that never go to GitHub
+node_modules/
+__pycache__/
+sbtest
+tests/*.png
+tests/stack/storage/
+tests/stack/srv/
+tests/stack/*.log
+.DS_Store
+.ruff_cache/

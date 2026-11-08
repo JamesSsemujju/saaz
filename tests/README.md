@@ -23,6 +23,9 @@ Added 8 Nov 2026:
 | `unit/core.test.mjs` | Browser helpers in jsdom: escaping, safe links, UGX, Kampala time, error wording (no database internals shown), work areas and code bundles, Admin mode needs an admin, inspection words, invites, tables | 14 passed (8 Nov 2026); caught inspChip not escaping its class |
 | `unit_edge/ask_saaz_test.ts` | ask-saaz `clean()` and `system()` in Deno | 5 passed; caught a blank filter kept as "" |
 | `browser_session_test.py <site>` | Sign in, sign out (token gone, every session ended, old refresh token refused, Back shows nothing), expired token refreshes quietly, a session ended on the server signs the page out, sign-out in another tab, buyer gets no Admin | 13 passed |
+| `db_goals_test.py` | Part 30 goals: only known answers kept, merge, clear one answer, reset, history of 20, own row only, no visitor or direct table access, no rights from goals, admin totals with no names | 25 passed (8 Nov 2026) |
+| `unit/guide.test.mjs` | For you matching: budget, body types, makes and model, gearbox and inspected-only as limits, place first, priorities order, close matches | 7 passed |
+| `browser_guide_test.py <site> <width>` | Let Saaz guide you and For you: 10 journeys (knows what they want, can't decide, just looking and skipping, leave and return, seller ready, seller preparing on two devices, both, existing user changing goals, no match and import request, permissions), typed answers, the strip, the summary, admin totals | 68 passed at 390 and 1280 (8 Nov 2026, before the admin check) |
 | `browser_perf_test.py <site>` | Performance budgets at 500 cars: API times, slowed phone (home, Buy cars from a link, car page, LCP, layout shift, bytes), Admin module switching | 12 passed |
 
 | File | What it checks | Last result (17 Oct 2026) |

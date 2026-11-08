@@ -1,0 +1,17 @@
+# Monitor: every 3 hours, check the live site and its database answer (read-only). A failed run emails James (GitHub sends
+# failure emails for scheduled runs to whoever last changed this file). Free. Run it by hand from Actions, Monitor, Run workflow.
+name: Monitor
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live check
+        run: python3 tools/ci/live_check.py

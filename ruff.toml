@@ -1,0 +1,5 @@
+# Python lint for build.py, tools/ and tests/: real errors only (undefined names, unused imports and variables, syntax).
+# Style rules are off on purpose: the test files are dense by design and reformatting them would hide real changes in diffs.
+extend-exclude = ["docs", "sbtest", "tests/unit/node_modules"]
+[lint]
+select = ["F", "E9"]

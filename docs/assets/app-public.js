@@ -161,7 +161,7 @@
         (model ? " · " + esc(make + " " + model) + " <a href='" + route + "'>clear</a>" : "") + "</p>" +
       (slice.length ? "<div class='cars' data-ref='results-grid'>" + slice.map(function (l) { return card(l, opts.cardOpts ? opts.cardOpts(l) : null); }).join("") + "</div>" + pager(route, q, page, pages)
         : "<div class='empty' data-ref='no-cars'><b>" + (rows.length ? "No cars match these filters" : "No cars listed yet") + "</b><span>" +
-          (rows.length ? "<a class='btn text' href='" + route + "'>Clear the filters</a>" : "Cars appear here once they pass a Saaz inspection. <a class='btn text' href='#/sell'>Sell your car on Saaz</a>") + "</span></div>");
+          (rows.length ? "<a class='btn text' href='" + route + "'>Clear the filters</a>" + (opts.admin ? "" : " <a class='btn text' href='#/guide?for=buy' data-ref='nomatch-guide'>Not sure what to look for? Let Saaz guide you</a>") : "Cars appear here once they pass a Saaz inspection. <a class='btn text' href='#/sell'>Sell your car on Saaz</a>") + "</span></div>");
     return { html: html, wire: function () {
       S.$("#flt").onsubmit = function (e) { e.preventDefault(); goSearch(e.target, route); };
     } };
@@ -298,6 +298,7 @@
     "Minibus": "M3 21h4a3 3 0 006 0h20a3 3 0 006 0h4V6H10L4 12l-1 2z",
     "Coupe": "M3 21h4a3 3 0 006 0h20a3 3 0 006 0h4v-4l-5-2-7-5H19l-8 5-8 1z"
   };
+  S.BODY_ICON = BODY_ICON;   // the guide's body-type choices use the same drawings (app-guide.js)
   // Makes common in Uganda (assumption, edit here): shown even before a car of that make is listed
   var COMMON_MAKES = ["Toyota", "Nissan", "Subaru", "Mitsubishi", "Mazda", "Honda", "Isuzu", "Suzuki", "Mercedes-Benz", "BMW", "Volkswagen", "Land Rover", "Lexus", "Hyundai", "Kia", "Ford"];
   function exploreHtml(rows) {
@@ -317,6 +318,12 @@
       "<p class='note'>Faded: none on sale right now. <a href='#/browse?ask=1'>Ask Saaz</a> and Saaz can import it.</p></div></section>";
   }
 
+  // 8 Nov 2026: for people who can't say what they want yet. Someone whose answers Saaz has gets their matches instead.
+  function guideInvite() {
+    var g = S.state.goals;
+    if (g && g.finished_at && g.buying) return "<p class='guide-invite' data-ref='guide-invite'><a href='#/for-you'>See the cars that fit you</a></p>";
+    return "<p class='guide-invite' data-ref='guide-invite'>Can't decide which car is right for you? <a href='#/guide?for=buy'>Let Saaz guide you</a></p>";
+  }
   // Home: headline, search under it, the latest cars, one trust section. The footer follows on every page.
   S.homePage = function (v) {
     v.className = "home";
@@ -331,7 +338,7 @@
         "<section class='hero photo' data-ref='home-hero'><div class='hero-bg' aria-hidden='true'><img src='" + S.site + "assets/img/home-hero-640.webp' srcset='" + S.site + "assets/img/home-hero-640.webp 640w, " + S.site + "assets/img/home-hero-1280.webp 1280w' sizes='(min-width: 1024px) 100vw, 100vw' width='1280' height='960' alt=''></div><div class='wrap'><div>" +
         "<h1 class='display'>Inspected <i>before</i><br>you buy.</h1><p class='lede'>" + (mixed ? "Used cars in Uganda. Each car shows whether a Saaz certified garage has inspected it. Read the report, or ask for a Saaz inspection, then make an offer."
           : "Used cars in Uganda, checked by a certified garage inside Saaz before they are listed. Read the report, then make an offer.") + "</p>" +
-        "<form id='hs' class='homesearch' data-ref='home-search' role='search' aria-label='Search cars'>" + searchFields(rows, "", "", 0) + "<button class='btn go'>Search " + rows.length + " car" + (rows.length === 1 ? "" : "s") + "</button></form>" + quick(rows) + "</div></div></section>" +
+        "<form id='hs' class='homesearch' data-ref='home-search' role='search' aria-label='Search cars'>" + searchFields(rows, "", "", 0) + "<button class='btn go'>Search " + rows.length + " car" + (rows.length === 1 ? "" : "s") + "</button></form>" + quick(rows) + (asAdmin ? "" : guideInvite()) + "</div></div></section>" +
         "<section class='band white' data-ref='latest-cars'><div class='wrap'><div class='sechead'><h2>" + (mixed ? "Latest cars" : "Latest inspected") + "</h2>" + (rows.length ? "<a class='btn text' href='#/browse'>See all " + rows.length + " car" + (rows.length === 1 ? "" : "s") + "</a>" : "") + "</div>" +
         (rows.length ? "<div class='cars' data-rows='2'>" + rows.slice(0, 10).map(function (l) { return card(l, asAdmin ? S.adminCardOpts(l) : null); }).join("") + "</div>"
           : "<div class='empty' data-ref='no-cars'><b>No cars listed yet</b><span>Cars appear here once they pass a Saaz inspection. <a class='btn text' href='#/sell'>Sell your car on Saaz</a></span></div>") +
