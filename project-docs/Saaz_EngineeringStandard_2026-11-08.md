@@ -62,6 +62,8 @@ First run on GitHub, 8 Nov 2026: failed before any check, while installing. The 
 
 Second run: the static gate and the database and Edge Function groups passed on GitHub, on Postgres 17 like live (Certain). The four browser groups stopped before any test: the site copy step expected a folder that only existed on the machine the tests were written on, and the log upload refused a folder path with "..". Both fixed; the site copy was reproduced and checked from an empty folder, as on a new machine.
 
+CI run #12 (9 Nov 2026, first push with build once): every group passed except audit, where browser_perf_test crashed on its first API call with HTTP 503. PostgREST answers 503 while it is still loading the schema, and `fresh.sh` counted any answer as ready. It now waits for a 200 from PostgREST and from the sign-in stand-in (up to 30 s). Not a slowdown and no budget changed.
+
 ## 3. Standing rules for every change
 
 1. Read the existing code and what depends on it before changing it.

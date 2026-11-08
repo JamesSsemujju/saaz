@@ -41,5 +41,7 @@ if grep -q "ERROR\|FATAL\|could not" /tmp/saaz-reset.log || ! psql -h $SOCK -p 5
 pkill -x postgrest 2>/dev/null || true; sleep 0.5
 (cd "$T" && setsid nohup "$PGRST" "$HERE/pgrst.conf" > pgrst.log 2>&1 &)
 rm -rf "$T/storage"/*
-for _ in $(seq 1 40); do curl -s -o /dev/null http://127.0.0.1:54330/ && curl -s -o /dev/null http://127.0.0.1:54321/ && exit 0; sleep 0.25; done
+# Ready means a 200, not just an answer: PostgREST answers 503 while it is still loading the schema (CI run #12, 9 Nov 2026:
+# browser_perf_test's first API call got that 503). Up to 30 seconds.
+for _ in $(seq 1 120); do curl -sf -o /dev/null http://127.0.0.1:54330/ && curl -sf -o /dev/null http://127.0.0.1:54321/auth/v1/health && exit 0; sleep 0.25; done
 echo "PostgREST or the Supabase stand-in did not answer. See $T/pgrst.log and $T/fakesb.log"; exit 1
