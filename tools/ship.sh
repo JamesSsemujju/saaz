@@ -24,6 +24,8 @@ git pull --ff-only origin main
 # (unzipping on top kept old files, e.g. src/pages/admin.html, which then broke the build).
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 unzip -oq "$ZIP" -d "$TMP"
+# 9 Nov 2026: a zip made from the folder above the project has everything inside one saaz/ folder. Use that folder.
+if [ ! -f "$TMP/build.py" ] && [ -f "$TMP/saaz/build.py" ]; then TMP="$TMP/saaz"; fi
 # 30 Oct 2026: a zip of only the changed files would wipe the rest of each folder. Refuse it before anything is touched.
 for need in build.py src/data/site.json src/scripts/app-core.js supabase/marketplace_1_tables.sql tests/README.md; do
   [ -f "$TMP/$need" ] || { echo "This zip is not the whole project ($need is missing). Nothing was changed. Ask for a full zip."; exit 1; }

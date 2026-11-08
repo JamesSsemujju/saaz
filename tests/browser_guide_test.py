@@ -262,6 +262,11 @@ with sync_playwright() as pw:
     go(ad, "#/admin/imports", "[data-ref=buyer-wants]", 600)
     bw = ad.inner_text("[data-ref=buyer-wants]")
     check("admin sees what buyers want as totals, no names or emails", "buying" in bw and "@" not in bw and "Vic" not in bw, bw)
+    go(ad, "#/admin/activation", "[data-ref=activation]", 600); act = ad.inner_text("[data-ref=activation]")
+    check("admin Activation: registration, guide, buyers, sellers and returning, with no names or emails",
+          all(w in act for w in ("Registration completion", "Guide completion", "Buyers activated", "Sellers activated", "Returning")) and "@" not in act, act)
+    go(ad, "#/admin/errors", "[data-ref=no-errors]", 600)
+    check("admin Browser errors: none from these journeys", ad.locator("[data-ref=no-errors]").count() == 1)
     # One-form pages use the width (8 Nov 2026): on a laptop the form is on the left and something useful on the right;
     # on a phone the form comes first, and a photo-only side isn't shown (or downloaded)
     lay = new()
@@ -277,5 +282,12 @@ with sync_playwright() as pw:
     for pg_ in (d, s, p2):
         check("no sideways scroll on the guide or For you", not sideways(pg_))
     check("no script errors", not errors, errors[:3])
+    # Activation steps (part 31): the journeys above leave named steps, and nothing personal is stored with them
+    ev = dict(sql("select name, count(*) from app_events group by 1"))
+    check("activation: sign-up opened, guide started, steps answered, guide finished, For you opened, visits",
+          all(ev.get(n, 0) > 0 for n in ("signup_viewed", "guide_started", "guide_step", "guide_finished", "foryou_viewed", "visit")), ev)
+    check("activation: guide steps are named questions only", not sql("select step from app_events where name='guide_step' and step is null"))
+    check("activation: no device id is stored as sent", not sql("select 1 from app_events where who !~ '^[0-9a-f]{32}$'"))
+    check("activation: no browser errors were recorded by these journeys", not sql("select message from client_errors"), sql("select message from client_errors"))
     br.close()
 print(f"\n{ok} passed, {bad} failed"); sys.exit(1 if bad else 0)

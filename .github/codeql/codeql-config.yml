@@ -1,0 +1,7 @@
+# Scan Saaz's own code. The built copy (docs/) repeats src/, vendored libraries are checked by vendor_check.py and npm audit,
+# and test helpers are not shipped.
+paths-ignore:
+  - docs
+  - src/scripts/supabase.js
+  - src/scripts/qrcode.min.js
+  - tests/unit/node_modules

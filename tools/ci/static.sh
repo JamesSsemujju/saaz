@@ -22,7 +22,8 @@ step "browser scripts lint (deno lint, bug rules)" "$DENO" lint -q src/scripts -
 step "Edge Functions lint" "$DENO" lint -q supabase/functions
 step "Edge Functions type check" bash -c "for f in supabase/functions/*/index.ts; do \"$DENO\" check -q \"\$f\" || exit 1; done; echo typed"
 
-step "GitHub workflows lint (actionlint)" actionlint -shellcheck= .github/workflows/ci.yml .github/workflows/deploy.yml .github/workflows/monitor.yml .github/workflows/backup.yml
+step "GitHub workflows lint (actionlint)" bash -c "actionlint -shellcheck= .github/workflows/*.yml && echo \"\$(ls .github/workflows/*.yml | wc -l) workflows\""
+step "SLO and manifest arithmetic" bash -c "python3 tools/ci/slo_report.py --self-test && python3 tools/ci/manifest.py --self-test | tail -1"
 
 # 3. Every database part is applied by the test database, or listed here with the reason it isn't
 step "every database part is tested" python3 - <<'EOF'

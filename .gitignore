@@ -8,3 +8,4 @@ tests/stack/srv/
 tests/stack/*.log
 .DS_Store
 .ruff_cache/
+docs/build-manifest.json

@@ -285,6 +285,49 @@
     out.push("<a class='btn text' href='#/browse?ask=1'>Describe it to Ask Saaz</a>");   // part 28
     return "<nav class='quick' data-ref='quick-search' aria-label='Quick search'><span>Quick search</span>" + out.join("") + "</nav>";
   }
+  // ---------- On Saaz now (9 Nov 2026, James: "use the space below" on Sign in) ----------
+  // Three columns under the form, all from what is on Saaz today, nothing written in: certified garages, the latest inspection
+  // reports on cars for sale, and quick finds into Buy cars. Saaz has no buyer reviews, so "reviews" are the garages' inspection
+  // reports (verdict and score as issued). A column with nothing to show is left out; with nothing at all the band stays hidden.
+  var VERDICT = { pass: "Pass", conditional: "Pass with advice", fail: "Fail" };
+  S.fillTrustBand = function (el) {
+    if (!el || !S.db) return;
+    var garages = S.cached("garages-certified", 300000, function () {
+      return S.q(S.db.from("garages").select("name,region,years,specialties,certified_at").eq("status", "certified").order("certified_at", { ascending: true }).limit(20));
+    }).catch(function () { return []; });
+    Promise.all([S.browseData().catch(function () { return []; }), garages]).then(function (r) {
+      if (!el.isConnected) return;
+      var rows = r[0] || [], gs = r[1] || [], cols = [];
+      var current = function (l) { var v = l.review; return !!(v && v.verdict && (!v.valid_until || v.valid_until >= S.today())); };
+      var reports = {}; rows.filter(current).forEach(function (l) { var g = l.review.garage; if (g) reports[g] = (reports[g] || 0) + 1; });
+      if (gs.length) {
+        gs = gs.slice().sort(function (a, b) { return (reports[b.name] || 0) - (reports[a.name] || 0); }).slice(0, 3);
+        cols.push("<div data-ref='band-garages'><h2>Trusted garages</h2><ul class='bandlist'>" + gs.map(function (g) {
+          var bits = [g.region, g.years ? g.years + " years" : "", (g.specialties || []).slice(0, 2).join(", ")].filter(Boolean).join(" · ");
+          return "<li><b>" + esc(g.name) + "</b><span>" + esc(bits) + "</span>" + (reports[g.name] ? "<span>" + reports[g.name] + " report" + (reports[g.name] === 1 ? "" : "s") + " on cars for sale</span>" : "") + "</li>";
+        }).join("") + "</ul><a class='btn text' href='" + S.site + "garages/'>How garages are certified</a></div>");
+      }
+      var insp = rows.filter(current).slice(0, 3);
+      if (insp.length) cols.push("<div data-ref='band-reports'><h2>Latest inspection reports</h2><ul class='bandlist'>" + insp.map(function (l) {
+        var v = l.review;
+        return "<li><a href='#/car/" + esc(l.ref) + "'><b>" + esc(S.name(l)) + "</b><span><span class='state'>" + esc(VERDICT[v.verdict] || v.verdict) + "</span>" +
+          (v.score != null ? " · " + v.score + "/100" : "") + (v.garage ? " · " + esc(v.garage) : "") + "</span></a></li>";
+      }).join("") + "</ul><a class='btn text' href='#/verify'>Check a report is real</a></div>");
+      if (rows.length) {
+        var links = [], body = {}, make = {};
+        rows.forEach(function (l) { if (l.body) body[l.body] = (body[l.body] || 0) + 1; if (l.make) make[l.make] = (make[l.make] || 0) + 1; });
+        var top = function (o, n) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).slice(0, n); };
+        top(body, 2).forEach(function (b) { if (body[b] < rows.length) links.push(["#/browse?body=" + encodeURIComponent(b), b, body[b]]); });
+        top(make, 2).forEach(function (m) { if (make[m] < rows.length) links.push(["#/browse?make=" + encodeURIComponent(m), m, make[m]]); });
+        QUICK_PRICES.forEach(function (m) { var c = rows.filter(function (l) { return l.price <= m; }).length; if (c && c < rows.length) links.push(["#/browse?max=" + m, "Under UGX " + (m / 1000000) + "m", c]); });
+        links.push(["#/browse", "All cars for sale", rows.length]);
+        cols.push("<div data-ref='band-quick'><h2>Quick finds</h2><ul class='bandlist quickfinds'>" + links.map(function (k) {
+          return "<li><a href='" + k[0] + "'><b>" + esc(k[1]) + "</b><span>" + k[2] + "</span></a></li>"; }).join("") + "</ul></div>");
+      }
+      if (!cols.length) return;
+      el.innerHTML = cols.join(""); el.hidden = false;
+    });
+  };
   // ---------- Explore cars (7 Nov 2026): every body type and every make on one page, so a buyer sees theirs at once ----------
   // Body types are Saaz's own line drawings (the eight types on the listing form). Makes are written out in words: brand logos
   // belong to the car makers and are not used. A make or type with no car on sale today is shown faded and isn't a link.

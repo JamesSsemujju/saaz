@@ -748,6 +748,23 @@ label:has(>.dd){position:relative}
   .appbody .narrow.acct-page{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--col-gap);align-items:start}
   .acct-page > h1,.acct-page > #acctmsg{grid-column:1/-1}
 }
+/* On Saaz now (9 Nov 2026): under Sign in, across the full width. Hairline above, three equal columns of 4 on a laptop, one after
+   another on a phone. Lists are plain lines with hairlines between: no cards, no panels, no pills (art direction). */
+.trustband{display:grid;gap:var(--sp-6) var(--col-gap);grid-template-columns:minmax(0,1fr);margin-top:var(--sp-8);padding-top:var(--sp-6);border-top:1px solid var(--line)}
+.trustband[hidden]{display:none}
+.trustband > div{display:grid;gap:var(--sp-3);align-content:start;min-width:0}
+.trustband h2{margin:0;font-size:var(--fs-lg);line-height:var(--lh-lg)}
+.bandlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.bandlist li{display:grid;gap:var(--sp-1);padding:var(--sp-3) 0;border-bottom:1px solid var(--line);min-width:0}
+.bandlist li > a{display:grid;gap:var(--sp-1);color:var(--ink);text-decoration:none;min-width:0}
+.bandlist li > a:hover b{text-decoration:underline;text-underline-offset:3px}
+.bandlist span{color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.bandlist .state{font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.bandlist.quickfinds li{padding:0}
+.bandlist.quickfinds li > a{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;padding:var(--sp-3) 0;min-height:var(--control)}
+.bandlist.quickfinds b{font-weight:500}
+.trustband .btn.text{justify-self:start;font-size:var(--fs-sm)}
+@media(min-width:1024px){.trustband{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .appbody .pre{white-space:pre-wrap}
 .appbody .mono{font-family:var(--mono)}
 .appbody small{color:var(--mut)}

@@ -3,13 +3,13 @@
   var S = window.Saaz, esc = S.esc;
   // Navigation grouped by the work being done (Zoho-style): a stable side menu on wide screens, a "Go to" menu on phones.
   var GROUPS = [
-    ["Overview", [["", "Overview"], ["reports", "Reports"]]],
+    ["Overview", [["", "Overview"], ["reports", "Reports"], ["activation", "Activation"]]],
     ["Vehicles and listings", [["cars", "Cars"], ["saaz", "Saaz cars"], ["vehicles", "Vehicle records"], ["selling", "What's selling"]]],
     ["Inspections and garage line", [["conversations", "Garage line"], ["reviews", "Car inspection reports"]]],
     ["Garages and partners", [["garages", "Garages"]]],
     ["Customers and deals", [["users", "Users"], ["deals", "Deals"], ["imports", "Import requests"]]],
     ["Communications", [["outbox", "Outbox"], ["announce", "Announcements"], ["promotions", "Promotions"]]],
-    ["System", [["audit", "All activity"], ["team", "Saaz team"], ["settings", "Settings"], ["build", "Build Assistant"]]]
+    ["System", [["audit", "All activity"], ["errors", "Browser errors"], ["team", "Saaz team"], ["settings", "Settings"], ["build", "Build Assistant"]]]
   ];
   var FULL_ONLY = ["team", "settings", "build", "promotions", "announce"];  // Staff don't get these (the database refuses them too)
   function tabs(at) {
@@ -437,6 +437,41 @@
         })));
       S.$$("select[data-imp]").forEach(function (sl) { sl.onchange = function () { S.act(null, function () { return S.rpc("admin_import_status", { p_id: sl.dataset.imp, p_status: sl.value }); }, "Saved."); }; });
     });
+  });
+
+  // Activation (part 31, 8 Nov 2026): do new people reach a first useful step? Totals only, no names. The two activation
+  // definitions are first guesses, to check against who goes on to buy or sell (Saaz_EngineeringMaturity_2026-11-08.md).
+  var pct = function (a, b) { return b ? Math.round(100 * a / b) + "%" : "–"; };
+  var notReady = function (v, at, title) { page(v, at, "<div class='pagehead'><h2>" + title + "</h2></div><p class='note'>Not set up yet. It starts counting once database part 31 has been run.</p>"); };
+  A("/activation", function (v, m, q) {
+    var days = +(q && q.get("days")) || 30;
+    return S.rpc("admin_activation_report", { p_days: days }).then(function (r) {
+      var g = r.guide || {}, b = r.buyers || {}, s = r.sellers || {};
+      var left = Object.keys(g.left_after || {}).sort(function (x, y) { return g.left_after[y] - g.left_after[x]; });
+      var row = function (what, val, note) { return "<tr><td>" + what + "</td><td>" + val + "</td><td><small>" + note + "</small></td></tr>"; };
+      page(v, "activation", "<div class='pagehead'><h2>Activation</h2><div class='row'>" + [7, 30, 90].map(function (d) {
+          return "<a class='btn text' href='#/admin/activation?days=" + d + "'" + (d === r.days ? " aria-current='page'" : "") + ">" + d + " days</a>"; }).join("") + "</div></div>" +
+        "<p class='lead'>Last " + r.days + " days. Counting since " + (r.measured_since ? S.when(r.measured_since) : "part 31 was run") + ". Saaz staff are not counted.</p>" +
+        "<section data-ref='activation'>" + table(["Measure", "Value", "How it is counted"], [
+          row("New accounts", r.accounts_created, "Accounts created in the period"),
+          row("Registration completion", pct(r.accounts_created, r.signup_page_devices), r.accounts_created + " accounts from " + r.signup_page_devices + " devices that opened Create account"),
+          row("Guide completion", pct(g.finished, g.started), g.finished + " finished of " + g.started + " started; " + g.skipped + " skipped"),
+          row("Buyers activated", pct(b.activated_7d, b["new"]), b.activated_7d + " of " + b["new"] + " new buyers saved a car or made an offer within 7 days"),
+          row("Buyer: time to first step", b.median_hours_to_first == null ? "–" : b.median_hours_to_first + " h", "Median hours from account to first save or offer"),
+          row("Sellers activated", pct(s.activated_14d, s["new"]), s.activated_14d + " of " + s["new"] + " new sellers sent a car for inspection within 14 days"),
+          row("Seller: time to first step", s.median_hours_to_first == null ? "–" : s.median_hours_to_first + " h", "Median hours from account to first car sent"),
+          row("Returning", pct(r.returning, r.visitors), r.returning + " of " + r.visitors + " devices or accounts came back on another day")]) + "</section>" +
+        "<section><h3>Where the guide was left</h3>" + (left.length ? table(["Last question answered", "People"], left.map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + g.left_after[k] + "</td></tr>"; }))
+          : "<p class='note'>Nobody has left the guide part way in this period.</p>") + "</section>");
+    }, function (e) { if (/admin_activation_report|function/.test(S.friendly(e))) return notReady(v, "activation", "Activation"); throw e; });
+  });
+  A("/errors", function (v) {
+    return S.rpc("admin_client_errors", { p_days: 7 }).then(function (rows) {
+      page(v, "errors", "<div class='pagehead'><h2>Browser errors</h2></div><p class='lead'>Script errors in visitors' browsers, last 7 days, most frequent first. Emails, numbers and tokens are blanked before saving.</p>" +
+        (rows.length ? table(["Error", "Where", "Build", "Times", "Last"], rows.map(function (r) {
+          return "<tr><td>" + esc(r.message) + "</td><td><small>" + esc(r.source) + (r.line ? ":" + r.line : "") + (r.pages && r.pages.length ? " · " + esc(r.pages.join(", ")) : "") + "</small></td><td><small>" + esc(r.release) + "</small></td><td>" + r.hits + "</td><td>" + S.when(r.last_at) + "</td></tr>";
+        })) : "<p class='note' data-ref='no-errors'>No browser errors in the last 7 days.</p>"));
+    }, function (e) { if (/admin_client_errors|function/.test(S.friendly(e))) return notReady(v, "errors", "Browser errors"); throw e; });
   });
 
   A("/settings", function (v) {

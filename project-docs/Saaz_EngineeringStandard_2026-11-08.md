@@ -37,12 +37,18 @@ push / pull request ──► CI (.github/workflows/ci.yml)
                              Edge Function lint + type check, workflow lint, every DB part tested, secret scan,
                              pip-audit + npm audit, unit tests (node + deno), production build + link check,
                              docs/ matches src/, weight budgets, security policy on every page
-                          2. Six test groups in parallel on Postgres 17 (tests/run_suites.py)
+                          2. Build once: the site from this commit, stamped, with a manifest of every file's sha256
+                             (artifact "site", kept 90 days)
+                          3. Six test groups in parallel on Postgres 17 (tests/run_suites.py)
                              db · edge · browser-a · browser-b · browser-c · audit (perf + overflow)
 main passes CI ──────► Deploy (.github/workflows/deploy.yml)
-                          build that exact commit (stamp = commit date + id) → GitHub Pages
-                          → live check: site serves that stamp, pages and assets load, HTTPS, database answers
-every 3 hours ───────► Monitor (monitor.yml): the same live check. A failure emails James
+                          download that run's "site" → manifest check (same commit, no file changed)
+                          → GitHub Pages (optional approval) → live check: that stamp, pages, assets, HTTPS, database
+push / weekly ───────► CodeQL (codeql.yml): JS/TS, Python and workflow security scan → Security tab
+weekly ──────────────► Dependabot: one pull request per ecosystem with updates; CI runs on each
+every 30 minutes ────► Monitor (monitor.yml): the live check, with timings. A failure emails James
+every Monday ────────► SLO report (slo.yml): availability vs 99.5%, error budget, deploys, change failure rate,
+                          lead time, time to restore, all from GitHub's run history
 every night ─────────► Backup (backup.yml): encrypted dump → kept 30 days → restore drill → schema drift
 ```
 
@@ -153,8 +159,8 @@ A release reaches people only when all hold. Deploy enforces the first five; the
 
 1. Static gate passed (lint, types, unit tests, build, budgets, secrets, no known vulnerabilities).
 2. Every test group passed on Postgres 17, including the critical journeys.
-3. Production build of that exact commit.
-4. Published by Deploy, never by hand.
+3. The build CI made and tested, published byte for byte (manifest check), never rebuilt.
+4. Published by Deploy, never by hand (approval click if James turns it on).
 5. Live check after publishing passed (right build, pages, assets, HTTPS, database).
 6. Last night's Backup run is green (backup taken and restored).
 7. Any database part in the release has been run in the SQL Editor, and the next Backup run's drift check is clean.
@@ -168,7 +174,7 @@ A check that cannot run is reported with the reason and the risk left. A failed 
 `bash ~/Desktop/Saaz/saaz/tools/ship.sh`. Quick gate, then commit and push. Watch Actions: CI, then Deploy. Done when Deploy is green.
 
 ### Roll back the site (about a minute)
-GitHub, Actions, Deploy, Run workflow, ref = the last commit whose Deploy was green (shown on its run). It publishes that version without touching `main`. Then fix forward and ship again.
+GitHub, Actions, Deploy, Run workflow, ci_run = the id of the CI run whose Deploy was last green (the number at the end of that CI run's address). Deploy checks it was a green CI run of `main`, checks the build's manifest and publishes that exact tested build again, without touching `main`. Builds are kept 90 days. Then fix forward and ship again. Database changes are separate (next runbook). No part drops or renames a column (Certain, grep of parts 1 to 31), so an older site reads a newer database. Four functions were replaced with new arguments (parts 25 and 26): rolling the site back past those parts would break announcements and submitting a car. Rule from now on: a part keeps the old signature working for one release (expand, then contract), so any build from the last 90 days runs on the current database.
 
 ### Roll back a database part
 Each part is written to be safe to re-run; a part that changes a function is undone by running the previous definition (the earlier part that created it, or a `marketplace_NN_rollback_*.sql` written for the occasion and tested locally first). Never edit live by hand: it shows up as drift.
@@ -205,11 +211,11 @@ Tests never touch production. Production is only read (backup, drift, live check
 2. Until Pages is switched to GitHub Actions, a push still goes live without CI (Certain).
 3. Live Edge Functions are older than the repo: ask-saaz without the address fix (cost of Ask Saaz can be pushed up), invite-user with an unpinned library and any-origin calls (Certain).
 4. Photos are not backed up (Certain). Next step: a nightly copy of the car-photos bucket.
-5. Errors people hit in the browser are not collected (Certain). Next step: part 30, a small error log with a rate limit (needs James's approval).
+5. Errors people hit in the browser are not collected until part 31 is run (Certain). Written and tested (db_activation_test, browser_guide_test).
 6. The car list slows past about 1,000 live cars (Certain, Scale study).
 7. Leaked password protection is off (Certain, advisor).
 8. Free projects can be paused after a week without activity (Likely, Supabase policy). The nightly Backup reads the database, which Likely counts as activity.
-9. Postgres 17 not yet proved by a CI run (Certain it is unproved).
+9. No staging copy of Supabase: a database part meets real data for the first time in production (Certain). Mitigated by the nightly restore drill and schema drift check; a second free project as staging is a decision for James.
 
 ## 11. What James does once (in this order)
 
@@ -218,3 +224,7 @@ Tests never touch production. Production is only read (backup, drift, live check
 3. Settings, Secrets and variables, Actions: add `SUPABASE_DB_URL` (Supabase, Connect, Session pooler string with the password) and `BACKUP_PASSPHRASE` (invent one; keep it in your password manager). Then Actions, Backup, Run workflow, and check it goes green.
 4. Redeploy `ask-saaz` and `invite-user` from `supabase/functions/*/index.ts`.
 5. Supabase, Authentication, Passwords: turn on leaked password protection.
+6. Settings, Rules, Rulesets, New branch ruleset for `main`: block force pushes and deletion. (Requiring pull requests and green checks before merging is in Saaz_EngineeringMaturity_2026-11-08.md, for when a second person commits.)
+7. Settings, Code security: turn on secret scanning and push protection, and Dependabot alerts. Leave CodeQL "default setup" off: codeql.yml is the setup.
+8. Optional: Settings, Environments, github-pages, Required reviewers: James. Each deploy then waits for his click.
+9. Run part 31 (activation and browser errors) in the SQL Editor after reading it.

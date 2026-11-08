@@ -38,6 +38,33 @@ jobs:
       - name: Static gate
         run: bash tools/ci/static.sh
 
+  # Build once (9 Nov 2026): the site is built here, from this commit, exactly once. Deploy publishes this artifact, byte for
+  # byte, after every suite below has passed; it never rebuilds. The manifest lists every file's sha256 with the commit, so
+  # Deploy can prove what it publishes is what was tested. Kept 90 days: any of those builds can be published again (rollback).
+  artifact:
+    name: Build once (site-${{ github.sha }})
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "${{ env.PYTHON_VERSION }}" }
+      - name: Build with the commit's stamp
+        run: |
+          stamp="$(git log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M' HEAD) $(git rev-parse --short=7 HEAD)"
+          SAAZ_BUILD_STAMP="$stamp" python3 build.py
+          python3 tools/ci/budgets.py
+          python3 tools/ci/secret_scan.py docs
+          python3 tools/ci/manifest.py write docs --commit "$GITHUB_SHA" --stamp "$stamp"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: site
+          path: docs
+          retention-days: 90
+          include-hidden-files: true
+          if-no-files-found: error
+
   suites:
     name: Tests (${{ matrix.group }})
     needs: static

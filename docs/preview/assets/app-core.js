@@ -64,6 +64,38 @@
     try { var d = localStorage.getItem("saaz-device"); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("saaz-device", d); } return d; }
     catch (e) { return null; }
   };
+  // Activation steps (part 31): a short list of named steps, never free text or personal details. The database keeps only
+  // names on its list and stores the device id hashed. Fire and forget: a failed send never shows or blocks anything.
+  S.track = function (name, step, n) {
+    try {
+      var d = S.device(); if (!S.db || !d || S.isAdmin && S.isAdmin()) return;
+      S.rpc("log_event", { p_name: name, p_device: d, p_step: step || null, p_n: n == null ? null : n }).catch(function () {});
+    } catch (e) {}
+  };
+  // One "visit" per device per day (Kampala time), for returning users
+  S.trackVisit = function () {
+    try { var t = S.today(); if (localStorage.getItem("saaz-visit") === t) return; localStorage.setItem("saaz-visit", t); S.track("visit"); } catch (e) {}
+  };
+  // Browser errors (part 31): message, file path, line, build and the route's first word. At most 5 per page load, only
+  // from Saaz's own files. The database blanks emails, numbers and tokens again before keeping anything.
+  (function () {
+    var sent = 0, seen = {};
+    var send = function (msg, src, line) {
+      try {
+        if (!S.db || sent >= 5) return;
+        msg = String(msg || "").slice(0, 300); if (!msg || seen[msg]) return;
+        if (src && String(src).indexOf(location.origin) !== 0) return;                       // browser add-ons and other sites
+        seen[msg] = 1; sent++;
+        S.rpc("log_client_error", { p: { message: msg, source: String(src || "").split(/[?#]/)[0], line: line || null, release: C.build || "",
+          page: (location.hash.match(/^#\/[a-z-]*/) || [""])[0] } }).catch(function () {});
+      } catch (e) {}
+    };
+    window.addEventListener("error", function (e) { if (e && e.message) send(e.message, e.filename, e.lineno); });
+    window.addEventListener("unhandledrejection", function (e) {
+      var r = e && e.reason; if (!r || r.code || r.status) return;                              // API answers (limits, refusals) are not code errors
+      if (r instanceof Error) send(r.name + ": " + r.message, (String(r.stack || "").match(/https?:\/\/[^\s)]+?\.js/) || [""])[0], null);
+    });
+  })();
   // Saaz operates in Uganda only. Regions must match the regions table in the database.
   S.COUNTRY_CODE = "UG";
   S.REGIONS = { UG: ["Kampala", "Wakiso", "Entebbe", "Mukono", "Jinja", "Mbarara", "Gulu"] };
@@ -112,7 +144,7 @@
     return p;
   };
   var READS = { browse_listings: 1, listing_stats: 1, my_roles: 1, whats_selling: 1, review_document: 1, verify_review: 1, lookup_inspection: 1,
-    model_sales_public: 1, record_view: 1, tick: 1, build_status: 1, promotion_public: 1, my_notify_prefs: 1, car_history: 1, search_cars: 1, search_catalog: 1 };
+    model_sales_public: 1, record_view: 1, tick: 1, build_status: 1, promotion_public: 1, my_notify_prefs: 1, car_history: 1, search_cars: 1, search_catalog: 1, log_event: 1, log_client_error: 1 };
   S.rpc = function (fn, args) {
     return S.db.rpc(fn, args || {}).then(function (r) {
       if (r.error) throw r.error;
@@ -706,7 +738,9 @@
       "<label>Email<input name='email' type='email' autocomplete='email' required></label>" +
       "<label>Password<input name='password' type='password' autocomplete='current-password' required></label>" +
       "<p class='err' id='err' role='alert'></p><button class='btn wide'>Sign in</button></form>" +
-      "<p class='note'><a href='#/forgot'>Forgot your password?</a> · <a href='#/signup'>Create an account</a> · <a href='#/garage/apply'>Become a certified garage</a></p></div>";
+      "<p class='note'><a href='#/forgot'>Forgot your password?</a> · <a href='#/signup'>Create an account</a> · <a href='#/garage/apply'>Become a certified garage</a></p></div>" +
+      "<section class='trustband' data-ref='trust-band' aria-label='On Saaz now' hidden></section>";   // filled from live data (app-public.js)
+    if (S.fillTrustBand) S.fillTrustBand(S.$("[data-ref=trust-band]", v));
     S.$("#f").onsubmit = function (e) {
       e.preventDefault(); var f = S.form(e.target), err = S.$("#err"), b = e.target.querySelector("button");
       b.disabled = true; err.textContent = "";
@@ -725,6 +759,7 @@
   });
 
   S.route("/signup", function (v) {
+    S.track("signup_viewed");
     // Came from "Start selling" on #/sell: seller is ticked, and the email link brings them back to the listing form (next=sellnew)
     var selling = /^#\/sell\/new/.test(S.after || "");
     // 8 Nov 2026: "Both" joins Buy and Sell (one account does both). After the account exists, the guide picks up the goal
@@ -925,6 +960,7 @@
       if (ev === "SIGNED_OUT" && !S._signingOut && S._wasSignedIn) S.signOut("Your session ended. Sign in again to continue.");
       if (session) S._wasSignedIn = true;
     });
+    setTimeout(function () { S.trackVisit(); }, 3000);   // after roles are known, so Saaz staff aren't counted
     try { var bye = sessionStorage.getItem("saaz-bye"); if (bye) { sessionStorage.removeItem("saaz-bye"); setTimeout(function () { S.toast(bye); }, 400); } } catch (e) {}
     S.render();
   });

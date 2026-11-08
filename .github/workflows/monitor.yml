@@ -1,12 +1,18 @@
-# Monitor: every 3 hours, check the live site and its database answer (read-only). A failed run emails James (GitHub sends
-# failure emails for scheduled runs to whoever last changed this file). Free. Run it by hand from Actions, Monitor, Run workflow.
+# Monitor: every 30 minutes, check the live site, its scripts, a database read and sign-in (read-only, GET and OPTIONS only).
+# Each run is one probe for the availability SLO (tools/ci/slo_report.py). A failed run emails James (GitHub sends failure
+# emails for scheduled runs to whoever last changed this file). Free while the repository is public; on a private repository
+# each run uses about 1 of the 2,000 free Actions minutes a month, so set the schedule back to "17 */3 * * *" there.
+# GitHub may start scheduled runs a few minutes late; the SLO counts the runs that happened, not the clock.
 name: Monitor
 on:
   schedule:
-    - cron: "17 */3 * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: monitor
+  cancel-in-progress: false
 jobs:
   live:
     runs-on: ubuntu-24.04
@@ -14,4 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Live check
-        run: python3 tools/ci/live_check.py
+        run: python3 tools/ci/live_check.py --json probe.json
+      - name: Timings
+        if: always()
+        run: |
+          [ -f probe.json ] && python3 -c 'import json;d=json.load(open("probe.json"));print("| Check | ms |\n|---|---|");[print(f"| {k} | {v} |") for k,v in d["ms"].items()]' >> "$GITHUB_STEP_SUMMARY" || true

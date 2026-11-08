@@ -1,0 +1,16 @@
+# Dependabot: weekly pull requests when a pinned dependency has a new version or a security fix. Every pull request runs the
+# full CI before James decides; nothing merges by itself. Grouped so a week is one pull request per ecosystem, not ten.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: pip
+    directory: /tests
+    schedule: { interval: weekly, day: monday }
+    groups: { python: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /tests/unit
+    schedule: { interval: weekly, day: monday }
+    groups: { npm: { patterns: ["*"] } }

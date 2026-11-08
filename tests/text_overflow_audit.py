@@ -67,7 +67,7 @@ with sync_playwright() as pw:
             pg.goto("about:blank"); pg.goto(app + h); pg.wait_for_timeout(900); audit("app " + h.split("?")[0])
         for email, as_, hashes in [("sam@x.test", "seller", ["#/my/cars", "#/sell/new", "#/offers", "#/inbox"] + (["#/my/cars/" + str(row[0])] if row else [])),
                                    ("gus@garage.test", "garage", ["#/garage", "#/garage/team"]),
-                                   ("admin@saaz.test", "admin", ["#/admin", "#/admin/cars", "#/admin/saaz", "#/admin/garages", "#/admin/users", "#/admin/deals", "#/admin/audit", "#/admin/outbox", "#/admin/settings", "#/admin/vehicles", "#/admin/reviews"] + (["#/admin/car/" + str(row[0])] if row else []))]:
+                                   ("admin@saaz.test", "admin", ["#/admin", "#/admin/cars", "#/admin/saaz", "#/admin/garages", "#/admin/users", "#/admin/deals", "#/admin/audit", "#/admin/outbox", "#/admin/settings", "#/admin/vehicles", "#/admin/reviews", "#/admin/activation", "#/admin/errors"] + (["#/admin/car/" + str(row[0])] if row else []))]:
             pg.goto("about:blank"); pg.goto(app + "#/signin"); pg.wait_for_timeout(500)
             pg.evaluate("localStorage.clear()"); pg.goto("about:blank"); pg.goto(app + "#/signin"); pg.wait_for_timeout(600)
             pg.check(f"input[name=as][value={'seller' if as_ == 'admin' else as_}]"); pg.fill("input[name=email]", email); pg.fill("input[name=password]", "demo1234"); pg.click("form button"); pg.wait_for_timeout(1200)

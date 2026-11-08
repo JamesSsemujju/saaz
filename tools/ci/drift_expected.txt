@@ -1,2 +1,42 @@
 # Differences between live and the repo that are known and accepted, one name per line as schema_drift.py prints it.
 # Remove a line as soon as the matching part is run live, so the check guards it again.
+# Parts 30 (goals) and 31 (activation and errors): written and tested, not run live yet (8 Nov 2026). Remove these lines once James runs them.
+admin_activation_report(p_days integer)
+admin_client_errors(p_days integer)
+admin_goal_summary()
+goals_clean(p_kind text, p jsonb)
+log_client_error(p jsonb)
+log_event(p_name text, p_device text, p_step text, p_n integer)
+my_goals()
+save_goals(p jsonb)
+scrub_text(t text, n integer)
+public.app_events.id
+public.app_events.at
+public.app_events.who
+public.app_events.user_id
+public.app_events.name
+public.app_events.step
+public.app_events.n
+public.client_errors.id
+public.client_errors.first_at
+public.client_errors.last_at
+public.client_errors.hour
+public.client_errors.release
+public.client_errors.page
+public.client_errors.message
+public.client_errors.source
+public.client_errors.line
+public.client_errors.hits
+public.user_goals.user_id
+public.user_goals.buying
+public.user_goals.selling
+public.user_goals.buyer
+public.user_goals.seller
+public.user_goals.step
+public.user_goals.finished_at
+public.user_goals.history
+public.user_goals.created_at
+public.user_goals.updated_at
+public.app_events
+public.client_errors
+public.user_goals

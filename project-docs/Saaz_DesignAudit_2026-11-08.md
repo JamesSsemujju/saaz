@@ -36,3 +36,7 @@ Journey map (guide): trigger (Home, Buy cars, Sell a car, sign-up) OK · one que
 
 - `tests/browser_guide_test.py`: on every guide and For you screen, no pills, no rounded boxes, no panels in a colour other than the page's, at most one solid bar in view; the one-form layout at both widths; Verify's answer in the side.
 - `tools/ci/css_names.py` in the static gate: no stylesheet takes a class name another one styles.
+
+## 9 Nov 2026: the space under Sign in
+
+James: use the space below for trusted garages, reviews and quick finds. Built as one band under the form and photo, on the same edges, three equal columns on a laptop (4 + 4 + 4), stacked after the form on a phone. Everything comes from what is on Saaz now: certified garages (ordered by current reports on cars for sale), the latest current inspection reports as issued, and quick finds built from the cars on sale with their counts. Saaz has no buyer reviews, so "reviews" are the garages' inspection reports; nothing is written in. A column with nothing to show is left out; with no data the band stays hidden. Hairlines, plain lines, status words in small capitals, no cards or pills. Held by tests/browser_trustband_test.py.

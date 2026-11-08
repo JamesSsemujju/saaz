@@ -9,9 +9,10 @@ from html.parser import HTMLParser
 ap = argparse.ArgumentParser()
 ap.add_argument("--site", default="https://jamesssemujju.github.io/saaz/"); ap.add_argument("--expect-build")
 ap.add_argument("--wait", type=int, default=0); ap.add_argument("--local", action="store_true")
+ap.add_argument("--json", help="also write the result here (Monitor keeps it, see tools/ci/slo_report.py)")
 a = ap.parse_args(); SITE = a.site.rstrip("/") + "/"
 SLOW = 3.0  # seconds: any single answer slower than this fails the check (a phone on 3G waits far longer than the server)
-results = []
+results = []; timings = {}
 def check(name, ok, detail=""):
     results.append((ok, name, detail)); print(("PASS " if ok else "FAIL ") + name + (f": {detail}" if detail else ""), flush=True)
 def get(url, method="GET", headers=None, follow=True):
@@ -46,7 +47,7 @@ check("config points at the real database, not a test stack", a.local or ("127.0
 # 2. Pages and every script and style they load
 for path in ("", "app/", "how-it-works/"):
     code, html, secs, _ = get(SITE + path)
-    check(f"page /{path} answers in time", code == 200 and secs < SLOW, f"HTTP {code} in {secs:.2f}s")
+    check(f"page /{path} answers in time", code == 200 and secs < SLOW, f"HTTP {code} in {secs:.2f}s"); timings[f"page /{path}"] = round(secs * 1000)
     if code != 200: continue
     check(f"page /{path} carries the security policy", "Content-Security-Policy" in html)
     p = Assets(); p.feed(html)
@@ -67,9 +68,9 @@ sb, key = conf.get("supabaseUrl", ""), conf.get("supabaseAnonKey", "")
 if sb and key:
     H = {"apikey": key, "Authorization": "Bearer " + key}
     code, body, secs, _ = get(sb + "/rest/v1/rpc/search_catalog", headers=H)
-    check("database answers a visitor's read (search_catalog)", code == 200 and secs < SLOW, f"HTTP {code} in {secs:.2f}s")
+    check("database answers a visitor's read (search_catalog)", code == 200 and secs < SLOW, f"HTTP {code} in {secs:.2f}s"); timings["database read"] = round(secs * 1000)
     code, body, secs, _ = get(sb + "/auth/v1/health", headers=H)
-    check("sign-in service is healthy", code == 200, f"HTTP {code} in {secs:.2f}s")
+    check("sign-in service is healthy", code == 200, f"HTTP {code} in {secs:.2f}s"); timings["sign-in health"] = round(secs * 1000)
     if not a.local:
         code, body, secs, _ = get(sb + "/functions/v1/ask-saaz", method="OPTIONS", headers={"Origin": SITE.split("/saaz/")[0], "Access-Control-Request-Method": "POST"})
         check("Ask Saaz is deployed", code in (200, 204), f"HTTP {code}")
@@ -78,4 +79,7 @@ else:
 
 bad = [r for r in results if not r[0]]
 print(f"\nLive check: {len(results) - len(bad)} of {len(results)} passed.")
+print("timings (ms): " + ", ".join(f"{k} {v}" for k, v in timings.items()))
+if a.json:
+    with open(a.json, "w") as f: json.dump({"at": int(time.time()), "build": conf.get("build"), "ok": not bad, "failed": [r[1] for r in bad], "ms": timings}, f)
 sys.exit(1 if bad else 0)

@@ -109,6 +109,7 @@
         // conversation carries on from there with only the questions that are new.
         var st = { g: g, rows: rows, welcome: welcome, only: only && Q[only] && only !== "intent" ? only : null, editing: only === "intent" ? "intent" : null, back: q.get("back"), restart: q.get("restart") === "1" };
         st.at = st.only || st.editing || (st.restart ? "intent" : current(g));
+        if (!st.only && !st.editing && !g.finished_at && (st.restart || !g.step)) S.track("guide_started");
         render(v, st);
       });
     });
@@ -262,6 +263,7 @@
     var advance = function (patch, reply) {
       return S.saveGoals(patch).then(function (g2) {
         st.g = g = g2;
+        if (!st.only) S.track("guide_step", at);
         if (st.only) return S.go(st.back === "account" ? "#/account" : "#/for-you");
         var l2 = flow(g), next;
         if (st.editing) { st.editing = null; next = l2.filter(function (x) { return !answered(g, x); }).filter(function (x) { return l2.indexOf(x) > l2.indexOf(at); })[0] || "review"; }
@@ -300,9 +302,9 @@
     };
     // Change an earlier answer: from the strip or the summary. That question is asked again at the bottom of the thread.
     S.$$("[data-edit]", v).forEach(function (b) { b.onclick = function () { st.editing = b.dataset.edit; st.at = b.dataset.edit; render(v, st); var f = S.$(".turn.current .guide-q", v); if (f) f.focus({ preventScroll: true }); }; });
-    var lk = S.$("#glooks"); if (lk) lk.onclick = function () { S.saveGoals({ finished: true, step: "review" }).then(function (g2) { st.g = g2; render(v, st); }); };
+    var lk = S.$("#glooks"); if (lk) lk.onclick = function () { S.saveGoals({ finished: true, step: "review" }).then(function (g2) { if (!st.g.finished_at) S.track("guide_finished"); st.g = g2; render(v, st); }); };
     var ge = S.$("#gedit"); if (ge) ge.onclick = function () { S.toast("Tap Change next to the answer you want to change."); var t = S.$(".told", v); if (t) t.classList.add("pulse"); };
-    var gs = S.$("#gskip"); if (gs) gs.onclick = function () { if (S.mode() === "seller") gs.href = "#/my/cars"; };
+    var gs = S.$("#gskip"); if (gs) gs.onclick = function () { S.track("guide_skipped", at); if (S.mode() === "seller") gs.href = "#/my/cars"; };
     // The box at the bottom: typed answers
     var form = S.$("#gsay"); if (form) form.onsubmit = function (e) {
       e.preventDefault(); var inp = S.$("#gsay-in"), text = inp.value.trim(); if (!text) return;
@@ -393,6 +395,7 @@
       return Promise.all([cars(), mine, saved, g.selling ? sold() : [], facts()]).then(function (r) {
         var rows = r[0] || [], parts = [];
         S._mixed = rows.some(function (l) { return !inspected(l); });
+        S.track("foryou_viewed");
         var buyer = g.buying ? buyerPart(g.buyer || {}, rows, r[2] || []) : "", seller = g.selling ? sellerPart(g.seller || {}, r[1] || [], r[3] || [], rows, r[4]) : "";
         if (S.mode() === "seller") parts.push(seller, buyer); else parts.push(buyer, seller);
         v.innerHTML = "<div class='foryou' data-ref='foryou'><div class='pagehead'><h1>For you</h1>" + goalLine(g) + "</div>" + parts.join("") +

@@ -15,7 +15,7 @@ The system audit, module inventory, workflows, data model, roles, email findings
 A conversation that asks what someone wants (buy, sell or both), then shapes For you: cars that fit, or a plan to sell with real prices. Replaces the empty My cars a new seller used to land on. Decisions, journeys and what each answer changes: `project-docs/Saaz_GuidedJourneys_2026-11-08.md`.
 
 ## Engineering standard (8 Nov 2026)
-CI on every push, gated deploy with a live check, rollback, nightly encrypted backups with a restore drill, schema drift check, monitoring every 3 hours, performance budgets. Rules for every change and the runbooks: `project-docs/Saaz_EngineeringStandard_2026-11-08.md`. Fast local gate: `bash tools/ci/static.sh`. Suites: `python3 tests/run_suites.py --all`.
+CI on every push, the site built once per commit and that tested build published (manifest checked), rollback to any tested build of the last 90 days, CodeQL and Dependabot, nightly encrypted backups with a restore drill, schema drift check, probes every 30 minutes and a weekly SLO report, activation and browser errors (part 31), performance budgets. Rules for every change and the runbooks: `project-docs/Saaz_EngineeringStandard_2026-11-08.md`. Assessment, decisions and roadmap: `project-docs/Saaz_EngineeringMaturity_2026-11-08.md`. Fast local gate: `bash tools/ci/static.sh`. Suites: `python3 tests/run_suites.py --all`.
 
 ## Shipping from the terminal (added 17 Oct 2026)
 - One time: `xcode-select --install`, then `git clone https://github.com/JamesSsemujju/saaz.git ~/Desktop/Saaz/saaz`. The first push asks for your GitHub username and a personal access token, and macOS Keychain saves them.

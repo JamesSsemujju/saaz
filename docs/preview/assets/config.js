@@ -1,1 +1,1 @@
-window.SAAZ={"build": "2026-11-08 20:12", "base": "/saaz/preview/", "supabaseUrl": "", "supabaseAnonKey": "", "whatsapp": ""};
+window.SAAZ={"build": "2026-11-08 21:44", "base": "/saaz/preview/", "supabaseUrl": "", "supabaseAnonKey": "", "whatsapp": ""};
