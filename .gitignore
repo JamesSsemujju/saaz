@@ -9,3 +9,17 @@ tests/stack/*.log
 .DS_Store
 .ruff_cache/
 docs/build-manifest.json
+# Secrets and keys never go to GitHub (11 Nov 2026, vibe security audit check 6)
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+service-account*.json
+*.log
+.idea/
+.venv/
+venv/
+Thumbs.db
+tests/stack/auth_mode.json
+tests/stack/auth_nonce.txt

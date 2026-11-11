@@ -83,7 +83,7 @@
       "<label>Password<input name='password' type='password' autocomplete='current-password' required autofocus></label><p class='err' id='perr' role='alert'></p><button class='btn wide'>Continue</button></form>");
     S.$("#pf").onsubmit = function (e) {
       e.preventDefault(); var f = S.form(e.target), b = e.target.querySelector("button"), el = S.$("#perr"); b.disabled = true; el.textContent = "";
-      S.db.auth.signInWithPassword({ email: email, password: f.password }).then(function (x) {
+      S.captcha(e.target).then(function (tk) { return S.db.auth.signInWithPassword({ email: email, password: f.password, options: { captchaToken: tk } }); }).then(function (x) {
         if (x.error) throw x.error; return step2();
       }).catch(function (e2) { b.disabled = false; if (/invalid login|credentials/i.test(e2.message || "")) failed("password", "Wrong password.", el); else el.textContent = S.friendly(e2); });
     };
@@ -179,6 +179,7 @@
         (cur ? "<section><h2>Current Saaz inspection</h2><div class='insp-card'><div class='insp-head'>" + S.chip(cur.verdict) + "<span>" + cur.score + "/100 · " + esc(cur.doc_no) + "</span></div>" +
           "<p>" + esc(cur.member_name) + ", " + esc(cur.garage_name) + ", " + S.when(cur.issued_at) + "</p>" + (cur.odometer_flag ? "<p class='err'>Odometer flag: " + esc(cur.odometer_flag) + "</p>" : "") +
           "<a href='#/report/" + esc(cur.verify_code) + "'>Open the report</a></div></section>" : "") +
+        (l.saaz_owned ? "<section id='story-ed' data-ref='story-editor'><h2>Story for the website</h2><p class='loading'>Loading…</p></section>" : "") +
         "<section><h2>Decision</h2><form id='dec' class='stack'><label>Note to the seller (needed for changes, reject and unlist)<textarea name='note' rows='2'></textarea></label>" +
         "<label class='inline'><input type='checkbox' name='new_review' value='1'> Request changes needs a new Saaz inspection</label><div class='row'>" +
         (l.status === "awaiting_approval" ? "<button class='btn' value='approve'" + (noApprove ? " disabled title='A safety Fail cannot be approved'" : "") + ">" + (cur ? "Approve and go live" : "Approve: live, marked Not inspected") + "</button><button class='btn ghost' value='changes'>Request changes</button><button class='btn ghost' value='reject'>Reject</button>" : "") +
@@ -202,6 +203,7 @@
         S.act(b, function () { return S.rpc("admin_decide_listing", { p_listing: id, p_decision: b.value, p_note: f.note, p_new_review: !!f.new_review }); }, "Saved. The seller is told.");
       };
       S.wireActFor("afs", forSeller);
+      if (l.saaz_owned) storyEditor(S.$("#story-ed"), l);
       var asg = S.$("#asg"); if (asg) asg.onsubmit = function (e) { e.preventDefault(); S.act(asg.querySelector("button"), function () { return S.rpc("admin_assign_garage", { p_listing: id, p_garage: S.form(asg).g }); }, "Garage assigned."); };
       var rs = S.$("#restart"); if (rs) rs.onclick = function () { S.confirmBtn(rs, function () { S.act(rs, function () { return S.rpc("admin_restart_line", { p_listing: id }); }, "Line restarted."); }); };
       S.loadInspections("insps", l.id);
@@ -473,6 +475,67 @@
         })) : "<p class='note' data-ref='no-errors'>No browser errors in the last 7 days.</p>"));
     }, function (e) { if (/admin_client_errors|function/.test(S.friendly(e))) return notReady(v, "errors", "Browser errors"); throw e; });
   });
+
+  // ---------- Story for the website: Saaz cars only (part 32, 9 Nov 2026) ----------
+  // The content team writes what the film says, part by part. Drag on a photo to mark a part (a headlight, the grille, the seats);
+  // give it a title, a line or two, and where it is in the film. Buyers see no marks: they move over the part (or tap it) to read.
+  var mmss = function (t) { return t == null || t === "" ? "" : Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2); };
+  var secs = function (s) { s = String(s || "").trim(); if (!s) return null; var m = /^(\d{1,3}):([0-5]\d)$/.exec(s); return m ? +m[1] * 60 + +m[2] : /^\d+$/.test(s) ? +s : NaN; };
+  function storyEditor(el, l) {
+    if (!el) return;
+    S.rpc("car_story", { p_listing: l.id }).then(function (st) {
+      st = st || { video_url: "", headline: "", intro: "", points: [] };
+      var pts = (st.points || []).map(function (p) { return { photo: p.photo, x: +p.x, y: +p.y, w: +p.w, h: +p.h, title: p.title, body: p.body, video_at: p.video_at }; });
+      var at = 0, photos = l.photos || [];
+      el.innerHTML = "<h2>Story for the website</h2><p class='note'>Saaz cars only. Write the same story as the film. On the car page, buyers move over a part of the car (tap it on a phone) to read its point. Nothing is drawn on the car.</p>" +
+        "<form id='stf' class='stack'><label>Film link (Instagram, YouTube, TikTok or Facebook)<input name='video_url' type='url' inputmode='url' placeholder='https://www.instagram.com/reel/…' value='" + esc(st.video_url || "") + "'></label>" +
+        "<label>Headline<input name='headline' maxlength='120' value='" + esc(st.headline || "") + "'></label><label>Introduction<textarea name='intro' rows='3' maxlength='600'>" + esc(st.intro || "") + "</textarea></label></form>" +
+        (photos.length ? "<div class='st-photos' role='group' aria-label='Photo to mark'></div><div class='st-canvas' data-ref='story-canvas'><img alt='' draggable='false'><div class='st-boxes'></div><div class='st-new' hidden></div></div>" +
+          "<p class='note'>Drag across a part of the car to mark it, then write its point below. Times are minutes:seconds into the film.</p><div class='st-list' data-ref='story-points'></div>"
+          : "<p class='note'>Add photos to this car first.</p>") +
+        "<div class='row'><button class='btn' type='button' id='st-save'>Save the story</button><a class='btn ghost' href='#/car/" + esc(l.ref) + "'>See it on the car page</a></div><p class='err' id='st-err' role='alert'></p>";
+      if (!photos.length) return wireSave();
+      var canvas = S.$(".st-canvas", el), img = S.$("img", canvas), boxes = S.$(".st-boxes", canvas), nb = S.$(".st-new", canvas);
+      var mine = function () { return pts.filter(function (p) { return p.photo === photos[at]; }); };
+      var paint = function () {
+        S.$(".st-photos", el).innerHTML = photos.map(function (p, i) { var n = pts.filter(function (q) { return q.photo === p; }).length;
+          return "<button type='button' data-ph='" + i + "'" + (i === at ? " aria-pressed='true'" : " aria-pressed='false'") + "><img src='" + esc(S.photo(p)) + "' alt=''><span>" + (n ? n + " point" + (n > 1 ? "s" : "") : "Photo " + (i + 1)) + "</span></button>"; }).join("");
+        if (img.getAttribute("src") !== S.photo(photos[at])) img.src = S.photo(photos[at]);
+        boxes.innerHTML = mine().map(function (p, k) { return "<i style='left:" + p.x * 100 + "%;top:" + p.y * 100 + "%;width:" + p.w * 100 + "%;height:" + p.h * 100 + "%'><b>" + (k + 1) + "</b></i>"; }).join("");
+        S.$(".st-list", el).innerHTML = mine().length ? mine().map(function (p, k) {
+          var j = pts.indexOf(p);
+          return "<div class='st-row'><b>" + (k + 1) + "</b><label>Part<input data-j='" + j + "' data-k='title' maxlength='60' value='" + esc(p.title) + "' placeholder='For example: Starlight headliner'></label>" +
+            "<label>What the film says<textarea data-j='" + j + "' data-k='body' rows='2' maxlength='400'>" + esc(p.body || "") + "</textarea></label>" +
+            "<label>In the film at<input data-j='" + j + "' data-k='video_at' inputmode='numeric' placeholder='0:42' value='" + mmss(p.video_at) + "'></label>" +
+            "<button type='button' class='btn small ghost' data-rm='" + j + "'>Remove</button></div>"; }).join("") : "<p class='note'>No points on this photo yet.</p>";
+        S.$$("[data-ph]", el).forEach(function (b) { b.onclick = function () { at = +b.dataset.ph; paint(); }; });
+        S.$$("[data-j]", el).forEach(function (i) { i.oninput = function () { var p = pts[+i.dataset.j]; p[i.dataset.k] = i.dataset.k === "video_at" ? secs(i.value) : i.value; }; });
+        S.$$("[data-rm]", el).forEach(function (b) { b.onclick = function () { pts.splice(+b.dataset.rm, 1); paint(); }; });
+      };
+      // drag to mark a part, in shares of the photo
+      var start = null;
+      var share = function (e) { var r = img.getBoundingClientRect(); return { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; };
+      var rect = function (a, b) { return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; };
+      canvas.onpointerdown = function (e) { if (e.button) return; start = share(e); canvas.setPointerCapture(e.pointerId); e.preventDefault(); };
+      canvas.onpointermove = function (e) { if (!start) return; var q = rect(start, share(e)); nb.hidden = false;
+        nb.style.left = q.x * 100 + "%"; nb.style.top = q.y * 100 + "%"; nb.style.width = q.w * 100 + "%"; nb.style.height = q.h * 100 + "%"; };
+      canvas.onpointerup = function (e) {
+        if (!start) return; var q = rect(start, share(e)); start = null; nb.hidden = true;
+        if (q.w < .02 || q.h < .02) return;
+        pts.push({ photo: photos[at], x: +q.x.toFixed(4), y: +q.y.toFixed(4), w: +q.w.toFixed(4), h: +q.h.toFixed(4), title: "", body: "", video_at: null });
+        paint(); var t = S.$$(".st-row input[data-k=title]", el).pop(); if (t) t.focus();
+      };
+      paint(); wireSave();
+      function wireSave() {
+        S.$("#st-save", el).onclick = function () {
+          var f = S.form(S.$("#stf", el)), bad = pts.filter(function (p) { return isNaN(p.video_at); })[0];
+          if (bad) { S.$("#st-err", el).textContent = "Write film times as minutes:seconds, for example 1:05."; return; }
+          S.$("#st-err", el).textContent = "";
+          S.act(S.$("#st-save", el), function () { return S.rpc("admin_save_car_story", { p_listing: l.id, p: { video_url: f.video_url, headline: f.headline, intro: f.intro, points: pts } }); }, "Story saved. It shows on the car page.");
+        };
+      }
+    }).catch(function (e) { el.innerHTML = "<h2>Story for the website</h2><p class='note'>" + (/car_story/.test(S.friendly(e)) ? "Not set up yet. Run database part 32 first." : esc(S.friendly(e))) + "</p>"; });
+  }
 
   A("/settings", function (v) {
     return S.q(S.db.from("settings").select("*").order("key")).then(function (rows) {

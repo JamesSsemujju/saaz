@@ -419,3 +419,20 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .appbody a:active,.appbody .car:active{opacity:.65;transition:opacity 0s}
 .appbody a,.appbody .car{transition:opacity .08s ease}
 @media(prefers-reduced-motion:reduce){.imgfade .car-photo img.is-loaded,.imgfade #mainphoto.is-loaded,.imgfade .thumbs img.is-loaded{animation:none}}
+
+/* Admin: story for the website (part 32). The photo shown whole, so marks are in shares of the real photo. */
+.st-photos{display:flex;gap:var(--sp-2);overflow-x:auto;margin-top:var(--sp-4)}
+.st-photos button{display:grid;gap:var(--sp-1);flex:none;width:112px;padding:0;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--white);font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--mut);overflow:hidden}
+.st-photos button[aria-pressed=true]{border-color:var(--navy);color:var(--navy)}
+.st-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.st-photos span{padding:0 var(--sp-2) var(--sp-1)}
+.st-canvas{position:relative;margin-top:var(--sp-3);max-width:var(--doc);cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.st-canvas img{display:block;width:100%;height:auto;border-radius:var(--radius-sm)}
+.st-boxes{position:absolute;inset:0;pointer-events:none}
+.st-boxes i,.st-new{position:absolute;border:2px solid var(--white);box-shadow:0 0 0 1px var(--navy);border-radius:4px;background:rgba(255,255,255,.12)}
+.st-boxes b{position:absolute;left:0;top:0;min-width:22px;height:22px;display:grid;place-items:center;background:var(--navy);color:var(--white);font-size:var(--fs-xs);font-style:normal}
+.st-new{pointer-events:none;border-style:dashed}
+.st-list{display:grid;gap:0;margin-top:var(--sp-3);border-top:1px solid var(--line)}
+.st-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--sp-2) var(--sp-3);padding:var(--sp-3) 0;border-bottom:1px solid var(--line);align-items:start}
+.st-row > :not(b){grid-column:2}
+@media(min-width:1024px){.st-row{grid-template-columns:24px minmax(0,1fr) minmax(0,2fr) 120px auto}.st-row > :not(b){grid-column:auto}}

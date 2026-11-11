@@ -1,0 +1,66 @@
+# Flake check: prove a new or changed suite is steady before it becomes a required check.
+# Run it by hand (Actions, Flake check, Run workflow) with the suite name words. It runs those suites many times, on several
+# runners at once, each with its own fresh stack. One failure in any run means flaky: fix it (shared data, a hard-coded
+# wait, a real service) or quarantine it in tests/run_suites.py with an owner and a deadline. Never touches live.
+# Engineering standard, "Required checks and flaky tests".
+name: Flake check
+on:
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: "Suite name words, comma separated (as --only), e.g. story,notify"
+        required: true
+      repeat:
+        description: "Runs per runner"
+        default: "10"
+      runners:
+        description: "Runners at once (1 to 4)"
+        default: "4"
+        type: choice
+        options: ["1", "2", "3", "4"]
+permissions:
+  contents: read
+concurrency:
+  group: flake-${{ github.ref }}-${{ inputs.suites }}
+  cancel-in-progress: true
+env:
+  PYTHON_VERSION: "3.13"
+  PIP_ONLY_BINARY: ":all:"
+jobs:
+  repeat:
+    name: Repeat (runner ${{ matrix.shard }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: ${{ fromJSON(format('[{0}]', inputs.runners == '1' && '1' || inputs.runners == '2' && '1,2' || inputs.runners == '3' && '1,2,3' || '1,2,3,4')) }}
+    env:
+      PG_BIN: /usr/lib/postgresql/17/bin
+      SUITES: ${{ inputs.suites }}
+      REPEAT: ${{ inputs.repeat }}
+    steps:
+      - name: Folders
+        run: |
+          echo "SAAZ_TEST=$RUNNER_TEMP/stk" >> "$GITHUB_ENV"
+          echo "SAAZ_LOGS=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: tests/requirements.txt }
+      - name: Install the stack
+        run: |
+          python -m pip install -q -r tests/requirements.txt
+          bash tools/ci/setup_stack.sh
+      - name: Run the suites again and again
+        run: |
+          [[ "$SUITES" =~ ^[a-z0-9_,]+$ ]] || { echo "Suite words: lower case letters, digits, _ and commas only"; exit 1; }
+          [[ "$REPEAT" =~ ^[0-9]+$ && "$REPEAT" -ge 2 && "$REPEAT" -le 50 ]] || { echo "Repeat: 2 to 50"; exit 1; }
+          python3 tests/run_suites.py --only "$SUITES" --repeat "$REPEAT"
+      - name: Keep logs
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: flake-logs-${{ matrix.shard }}
+          retention-days: 14
+          path: ${{ runner.temp }}/logs

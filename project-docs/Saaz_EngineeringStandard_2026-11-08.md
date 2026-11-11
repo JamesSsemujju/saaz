@@ -64,6 +64,8 @@ Second run: the static gate and the database and Edge Function groups passed on 
 
 CI run #12 (9 Nov 2026, first push with build once): every group passed except audit, where browser_perf_test crashed on its first API call with HTTP 503. PostgREST answers 503 while it is still loading the schema, and `fresh.sh` counted any answer as ready. It now waits for a 200 from PostgREST and from the sign-in stand-in (up to 30 s). Not a slowdown and no budget changed.
 
+CodeQL, first scan (9 Nov 2026): 10 findings on main, all fixed with a test each. Real in shipped code: app-core.js kept a cache keyed by the address bar in a plain object, so "#__proto__" could reach an object's prototype (now a Map); app-guide.js built a regex from a car make (now plain text search; a make with brackets left part of itself in the model). build.py found inline scripts with a regex (now an HTML parser; the security policy it produces is byte-identical). In test code only: the local Supabase stand-in turned request paths into file paths and REST URLs unchecked (now kept inside its store and refused otherwise; api_security_test checks both); db_security_test printed planted private values when a check failed (now redacted); browser_csp_test matched a host by substring (now the parsed host).
+
 ## 3. Standing rules for every change
 
 1. Read the existing code and what depends on it before changing it.
@@ -121,6 +123,27 @@ No new abstraction or refactor unless the change needs it.
 - Real Anthropic and Africa's Talking APIs. Stand-ins check the request shape. Risk: an API change; the live check confirms Ask Saaz is deployed but never asks it (it costs money).
 - Visual changes. Failing browser tests save screenshots in CI; there is no pixel-by-pixel baseline yet (next steps).
 - Postgres 17 locally: this workspace can only run 16. CI runs 17 like live. Until the first CI run passes, 17 is unproved (Likely fine: no version-specific SQL found).
+
+### CI at scale: clones, waiting, required checks (11 Nov 2026)
+
+Rules from a talk on CI when AI makes many more changes. Where Saaz stood, and what changed.
+
+| Rule | Before (Certain, read in the repo) | Now |
+|---|---|---|
+| Shallow clones, more history only where needed | Already right: every checkout is depth 1, no job needs history | No change |
+| No polling: use job dependencies and completion events | Deploy already waits on CI's completion event (`workflow_run`), suites wait with `needs:`. But Deploy's live check asked the site every 15 s, fixed | `live_check.py` backs off 5, 10, 20, 40, 60 s |
+| Back off on rate limits | `fetch.sh` retried every 5 s, fixed. `slo_report.py` stopped at the first 403 or 429 from GitHub's API | `fetch.sh` uses curl's exponential backoff, which honours Retry-After. `slo_report.py` retries 403, 429 and 5xx, waits for Retry-After or the rate-limit reset, else 2, 4, 8... up to 60 s; a 404 fails at once. Self-tested in the static gate |
+| Cap concurrency | A newer push to a branch did not cancel the older CI run (only pull requests did); CodeQL had no limit | CI and CodeQL cancel superseded runs on every branch except main. main always finishes, so Deploy has a result for every commit. Flake check runs at most 4 runners |
+| Quarantine flaky tests, with an owner and a deadline | Every suite blocked the merge; a flaky one could only be fixed at once or switched off | `QUARANTINE` in `tests/run_suites.py`: owner, deadline (14 days at most) and reason. The suite still runs and shows "quarantined" in the summary, but doesn't block. After the deadline it blocks again. A bad entry blocks. Empty today |
+| Prove a test before it is required | No way to run one suite many times | `run_suites.py --repeat N` runs it N times on fresh stacks. The Flake check workflow (by hand) runs it on up to 4 runners at once. Do this for every new browser suite before it joins CI |
+| No shared data, hard-coded sleeps or real services | Shared data: each suite gets a fresh database (good). Real services: none, all stand-ins (good). Sleeps: 482 hard-coded waits in 34 test files (bad) | `sleep_ratchet.py` in the static gate: no file may gain one. Replace them with waits for the element, text or response when a file is touched, then `--update` to lower the allowance |
+
+Mistakes Saaz had made (Certain): fixed-interval polling with no backoff in two places, no backoff on the GitHub API, superseded runs not cancelled on branches, no quarantine, and 482 hard-coded waits. The 482 are the largest risk of a flaky required check; they come down file by file, never up.
+
+Found while applying these rules (Certain, reproduced):
+- **Shared data in the test stack.** The Supabase stand-in kept changed passwords by email in memory, across suites. A suite that changed a password broke the next run's sign-in for the same email. Now kept by user id, which a fresh database changes. Proved with `--repeat 6`: 12 of 12 runs pass.
+- **Fixed waits hid a race.** Removing the sleeps from `browser_auth_protection_test` showed a fast click could land before the form was wired. The test now waits until every form on the page is wired. It went from 34 s to 8 s and lost all 9 of its fixed waits (allowance now 473).
+- **Waits must be functions.** Saaz's security policy forbids eval, so `wait_for_function` takes `"() => ..."`, never a bare expression (which fails silently against Saaz pages).
 
 ## 5. Performance budgets
 
@@ -194,6 +217,15 @@ Each part is written to be safe to re-run; a part that changes a function is und
 4. One table or a few rows: decrypt, `pg_restore --data-only -t <table>` into a scratch database, copy the rows needed in the SQL Editor. James approves in a live conversation.
 5. Whole database: create a new Supabase project, restore accounts (`auth.dump`, tables and rows), then the app (`app.dump`), then the account triggers and policies, in the order restore_drill.sh uses. Point `src/data/site.json` at it, ship. Photos are not in the backup (see risks).
 
+### Rotate a secret (11 Nov 2026; at least once a year, and at once if one may have leaked)
+Where each lives, and how to change it without downtime. Never paste one into a chat, a file or a commit.
+1. Anthropic key (`ANTHROPIC_API_KEY`, Supabase, Edge Functions, Secrets): make a new key in the Anthropic console, set it in Supabase, ask Ask Saaz one question, then delete the old key.
+2. Africa's Talking key (Edge Function secret for send-outbox): same order, test with one SMS to your own number.
+3. Supabase service role and JWT secret: Supabase, Project Settings, API, roll. The anon key in `src/data/site.json` changes with it: update it, ship, and check Monitor goes green. Every session signs out.
+4. Backup (`SUPABASE_DB_URL`, `BACKUP_PASSPHRASE`, GitHub secrets): reset the database password in Supabase, update the secret, run Backup. A new passphrase only applies to new backups; keep the old one until the 30 days of old backups expire.
+5. GitHub token used by ship.sh: make a new fine-grained token (contents and workflows, this repo only), store it in the Mac keychain, delete the old one.
+After any rotation: the next CI, Deploy, Monitor and Backup runs must be green.
+
 ### Something is down
 Monitor emails on failure. Check status.supabase.com and githubstatus.com. If it is Saaz's own change, roll back.
 
@@ -215,7 +247,7 @@ Tests never touch production. Production is only read (backup, drift, live check
 4. Photos are not backed up (Certain). Next step: a nightly copy of the car-photos bucket.
 5. Errors people hit in the browser are not collected until part 31 is run (Certain). Written and tested (db_activation_test, browser_guide_test).
 6. The car list slows past about 1,000 live cars (Certain, Scale study).
-7. Leaked password protection is off (Certain, advisor).
+7. Leaked password protection is off (Certain, advisor). It needs the Supabase Pro plan (Certain, Supabase docs, 11 Nov); until then the server enforces 8 characters and the risk stays.
 8. Free projects can be paused after a week without activity (Likely, Supabase policy). The nightly Backup reads the database, which Likely counts as activity.
 9. No staging copy of Supabase: a database part meets real data for the first time in production (Certain). Mitigated by the nightly restore drill and schema drift check; a second free project as staging is a decision for James.
 
@@ -225,7 +257,7 @@ Tests never touch production. Production is only read (backup, drift, live check
 2. GitHub repo, Settings, Pages, Build and deployment, Source: GitHub Actions.
 3. Settings, Secrets and variables, Actions: add `SUPABASE_DB_URL` (Supabase, Connect, Session pooler string with the password) and `BACKUP_PASSPHRASE` (invent one; keep it in your password manager). Then Actions, Backup, Run workflow, and check it goes green.
 4. Redeploy `ask-saaz` and `invite-user` from `supabase/functions/*/index.ts`.
-5. Supabase, Authentication, Passwords: turn on leaked password protection.
+5. Supabase, Authentication, Attack Protection: the settings in `Saaz_AuthProtection_2026-11-11.md` (leaked password protection needs the Pro plan).
 6. Settings, Rules, Rulesets, New branch ruleset for `main`: block force pushes and deletion. (Requiring pull requests and green checks before merging is in Saaz_EngineeringMaturity_2026-11-08.md, for when a second person commits.)
 7. Settings, Code security: turn on secret scanning and push protection, and Dependabot alerts. Leave CodeQL "default setup" off: codeql.yml is the setup.
 8. Optional: Settings, Environments, github-pages, Required reviewers: James. Each deploy then waits for his click.

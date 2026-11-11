@@ -252,7 +252,7 @@
     if (km) out.mileage = +km[1].replace(/,/g, "");
     var mk = (makes || []).filter(function (m) { return low.indexOf(m.toLowerCase()) >= 0; }).sort(function (a, b) { return b.length - a.length; })[0];
     var rest = t.replace(/\b(19[5-9]\d|20\d\d)\b/, "").replace(/(\d[\d,]*)\s*(km|kms|kilometres|kilometers)?/gi, "").replace(/[,.]+/g, " ").trim();
-    if (mk) { out.make = mk; rest = rest.replace(new RegExp(mk.replace(/[-]/g, "\\-"), "i"), "").trim(); }
+    if (mk) { out.make = mk; var at = rest.toLowerCase().indexOf(mk.toLowerCase()); if (at >= 0) rest = (rest.slice(0, at) + rest.slice(at + mk.length)).trim(); }   // 9 Nov 2026 (CodeQL #9): no regex built from data
     else if (rest) { out.make = rest.split(/\s+/)[0].replace(/^./, function (c) { return c.toUpperCase(); }); rest = rest.split(/\s+/).slice(1).join(" "); }
     if (rest) out.model = rest.replace(/\s+/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }).slice(0, 40);
     return out;

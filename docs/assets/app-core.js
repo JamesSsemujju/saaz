@@ -106,6 +106,8 @@
     var m = (e && (e.message || e.msg || e.error_description)) || String(e || "Something went wrong.");
     if (/Failed to fetch|NetworkError|network/i.test(m)) return "Couldn't reach Saaz. Check your connection and try again.";
     if (/Invalid login credentials/i.test(m)) return "Wrong email or password.";
+    if ((e && e.code === "captcha_failed") || /captcha/i.test(m)) return "The security check didn't pass. Try again.";   // 11 Nov 2026 (Turnstile)
+    if (/Password should be at least/i.test(m)) return "Use a password of 8 characters or more.";   // the server's own minimum (Attack Protection)
     if (/Email not confirmed/i.test(m)) return "Confirm your email first: open the link Saaz sent you.";
     // 6 Nov 2026: the mail server refused the address (seen live: a misspelt domain, "Unrouteable address")
     if (/Error sending (confirmation|recovery|invite|magic link|email change)/i.test(m)) return "We couldn't send an email to that address. Check it for typing mistakes (the part after @ too) and try again.";
@@ -144,7 +146,7 @@
     return p;
   };
   var READS = { browse_listings: 1, listing_stats: 1, my_roles: 1, whats_selling: 1, review_document: 1, verify_review: 1, lookup_inspection: 1,
-    model_sales_public: 1, record_view: 1, tick: 1, build_status: 1, promotion_public: 1, my_notify_prefs: 1, car_history: 1, search_cars: 1, search_catalog: 1, log_event: 1, log_client_error: 1 };
+    model_sales_public: 1, record_view: 1, tick: 1, build_status: 1, promotion_public: 1, my_notify_prefs: 1, car_history: 1, search_cars: 1, search_catalog: 1, log_event: 1, log_client_error: 1, car_story: 1 };
   S.rpc = function (fn, args) {
     return S.db.rpc(fn, args || {}).then(function (r) {
       if (r.error) throw r.error;
@@ -527,10 +529,10 @@
     }
     var m = wrap.querySelector(".adminmain");
     m.classList.remove("viewin"); void m.offsetWidth; m.classList.add("viewin");
-    S._shellCache[location.hash] = { kind: kind, key: key, html: m.innerHTML };   // shown, greyed out and inert, while a return visit refreshes
-    var keys = Object.keys(S._shellCache); if (keys.length > 20) delete S._shellCache[keys[0]];
+    S._shellCache.set(location.hash, { kind: kind, key: key, html: m.innerHTML });   // shown, greyed out and inert, while a return visit refreshes
+    if (S._shellCache.size > 20) S._shellCache.delete(S._shellCache.keys().next().value);
   };
-  S._shellCache = {};
+  S._shellCache = new Map();   // keyed by the address bar, so a Map: no key can reach an object's prototype (CodeQL #10, 9 Nov 2026)
 
   // Build Assistant (part 18): the database decides who may use it. Only then is its script loaded.
   // Visitors, buyers, sellers, garages and staff who aren't developers never get the script or any of its data.
@@ -672,7 +674,7 @@
         if (ek.back && S._spot[ek.key] != null) window.scrollTo({ top: S._spot[ek.key], behavior: "instant" });   // back to where you were
       };
       // A return visit to a page with a side menu shows what it showed last time, greyed out, until the fresh page is ready
-      var cached = S._shellCache[location.hash], wrap0 = view.querySelector(":scope > .adminwrap");
+      var cached = S._shellCache.get(location.hash), wrap0 = view.querySelector(":scope > .adminwrap");
       if (cached && wrap0 && wrap0.dataset.kind === cached.kind && wrap0.dataset.key === cached.key) wrap0.querySelector(".adminmain").innerHTML = cached.html;
       var notFound = "<div class='empty'><b>Page not found</b><span><a href='#/browse'>Browse cars</a></span></div>";
       // Inside Admin, a missing or failing page keeps the Admin menu, so there is always a way to the other Admin pages
@@ -728,6 +730,31 @@
     else a.innerHTML = SIDES[n.dataset.side]();
   };
 
+  // ---------- CAPTCHA (Cloudflare Turnstile, 11 Nov 2026) ----------
+  // Off until src/data/site.json has turnstileSiteKey. Then every form that signs in, creates an account or sends a reset email
+  // gets a one-time token first: invisible unless Cloudflare wants a tap. Supabase checks it (Authentication, Attack Protection),
+  // so a script can't sign in or sign up in bulk. One token per attempt: the check is redrawn each time.
+  var tsLoad = null;
+  S.captcha = function (form) {
+    if (!C.turnstile) return Promise.resolve(undefined);
+    if (!tsLoad) tsLoad = new Promise(function (res, rej) {
+      var sc = document.createElement("script"); sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async = true;
+      sc.onload = res; sc.onerror = function () { tsLoad = null; sc.remove(); rej(new Error("Couldn't load the security check. Check your connection and try again.")); };
+      document.head.appendChild(sc);
+    });
+    return tsLoad.then(function () {
+      return new Promise(function (res, rej) {
+        var box = form.querySelector(".captcha");
+        if (!box) { box = document.createElement("div"); box.className = "captcha"; box.setAttribute("data-ref", "captcha"); var btn = form.querySelector("button:not([type=button])"); form.insertBefore(box, btn || null); }
+        if (box._ts != null) { try { window.turnstile.remove(box._ts); } catch (e) {} }
+        var t = setTimeout(function () { rej(new Error("The security check took too long. Try again.")); }, 60000);
+        var fail = function () { clearTimeout(t); rej(new Error("The security check didn't pass. Try again.")); };
+        box._ts = window.turnstile.render(box, { sitekey: C.turnstile, appearance: "interaction-only", action: (form.id || "auth").replace(/[^a-z0-9_-]/gi, "") || "auth",
+          callback: function (token) { clearTimeout(t); res(token); }, "error-callback": fail, "expired-callback": fail });
+      });
+    });
+  };
+
   // ---------- sign in, sign up, passwords ----------
   var ROLES = [["buyer", "Buyer"], ["seller", "Seller"], ["garage", "Garage team"]];
   S.route("/signin", function (v) {
@@ -744,7 +771,7 @@
     S.$("#f").onsubmit = function (e) {
       e.preventDefault(); var f = S.form(e.target), err = S.$("#err"), b = e.target.querySelector("button");
       b.disabled = true; err.textContent = "";
-      S.db.auth.signInWithPassword({ email: f.email, password: f.password }).then(function (r) {
+      S.captcha(e.target).then(function (tk) { return S.db.auth.signInWithPassword({ email: f.email, password: f.password, options: { captchaToken: tk } }); }).then(function (r) {
         if (r.error) throw r.error;
         return S.loadRoles();
       }).then(function (roles) {
@@ -780,7 +807,7 @@
     S.$("#f").onsubmit = function (e) {
       e.preventDefault(); var f = S.form(e.target), err = S.$("#err"), b = e.target.querySelector("button");
       b.disabled = true; err.textContent = "";
-      S.db.auth.signUp({ email: f.email, password: f.password, options: { data: { name: f.name, country: "UG", mobile: f.mobile, as: f.as === "seller" ? "seller" : f.as === "both" ? "both" : "buyer" }, emailRedirectTo: location.origin + location.pathname + "?next=" + nextFor(f.as) } })
+      S.captcha(e.target).then(function (tk) { return S.db.auth.signUp({ email: f.email, password: f.password, options: { captchaToken: tk, data: { name: f.name, country: "UG", mobile: f.mobile, as: f.as === "seller" ? "seller" : f.as === "both" ? "both" : "buyer" }, emailRedirectTo: location.origin + location.pathname + "?next=" + nextFor(f.as) } }); })
         .then(function (r) {
           if (r.error) throw r.error;
           if (r.data.user && r.data.user.identities && !r.data.user.identities.length) throw new Error("exists");
@@ -789,7 +816,7 @@
             S.popup("Check your email", "<p>We sent a link to <strong>" + S.esc(f.email) + "</strong>. Open it to confirm your email; it signs you in" + (selling ? " and opens the form to list your car" : "") + ".</p><p class='note'>Nothing after a few minutes? Check spam.</p>", [
               { text: "Resend email", click: function (close, el) {
                 el.disabled = true;
-                S.db.auth.resend({ type: "signup", email: f.email, options: { emailRedirectTo: location.origin + location.pathname + "?next=" + nextFor(f.as) } })
+                S.captcha(e.target).then(function (tk) { return S.db.auth.resend({ type: "signup", email: f.email, options: { captchaToken: tk, emailRedirectTo: location.origin + location.pathname + "?next=" + nextFor(f.as) } }); })
                   .then(function (x) { if (x.error) throw x.error; el.textContent = "Sent again"; })
                   .catch(function (e3) { el.disabled = false; S.toast(S.friendly(e3), true); });
               } },
@@ -813,12 +840,12 @@
       "<button class='btn wide'>Send reset link</button></form><p class='note'>The link in the email works once. <a href='#/signin'>Back to sign in</a></p></div>";
     S.$("#f").onsubmit = function (e) {
       e.preventDefault(); var f = S.form(e.target), b = e.target.querySelector("button"); b.disabled = true;
-      S.db.auth.resetPasswordForEmail(f.email, { redirectTo: location.origin + location.pathname + "#/reset" }).then(function (r) {
+      S.captcha(e.target).then(function (tk) { return S.db.auth.resetPasswordForEmail(f.email, { captchaToken: tk, redirectTo: location.origin + location.pathname + "#/reset" }); }).then(function (r) {
         b.disabled = false;
-        if (r && r.error && /rate|too many|seconds/i.test(r.error.message || "")) { S.toast(S.friendly(r.error), true); return; }
+        if (r && r.error && (/rate|too many|seconds/i.test(r.error.message || "") || r.error.code === "captcha_failed")) { S.toast(S.friendly(r.error), true); return; }
         S.popup("Check your email", "<p>If <strong>" + S.esc(f.email) + "</strong> has a Saaz account, a reset link is on its way.</p><p class='note'>Nothing after a few minutes? Check spam.</p>",
           [{ text: "OK", primary: true, click: function (close) { close(); S.go("#/signin"); } }]);
-      });
+      }).catch(function (e2) { b.disabled = false; S.toast(S.friendly(e2), true); });   // the security check didn't load or pass
     };
   });
   // Email links land here (see EMAIL_CODE). One tap uses the code; invites and resets set the password in the same step.
@@ -882,40 +909,7 @@
     };
   });
 
-  S.route("/account", function (v) {
-    var p = S.me();
-    v.innerHTML = "<div class='narrow acct-page'><h1>Your account</h1><section><h2>Details</h2><form id='f' class='stack'>" +
-      "<label>Full name<input name='name' value='" + S.esc(p.name) + "' required minlength='2'></label>" +
-      "<label>Mobile number<input name='mobile' type='tel' value='" + S.esc(p.mobile) + "' placeholder='+256 7XX XXX XXX'></label>" +
-      "<p class='note'>" + (p.trusted ? "Trusted seller. " : "") + "Saaz operates in Uganda.</p><button class='btn'>Save details</button></form></section>" +
-      "<section><h2>Password</h2><form id='pw' class='stack'><label>New password (8 characters or more)<input name='password' type='password' minlength='8' required autocomplete='new-password'></label>" +
-      "<label>Type it again<input name='again' type='password' minlength='8' required autocomplete='new-password'></label><p class='err' id='pwerr' role='alert'></p><button class='btn'>Change password</button></form></section>" +
-      "<section><h2>Email</h2><p>Now: <b>" + S.esc(p.email) + "</b></p><form id='em' class='stack'><label>New email<input name='email' type='email' required autocomplete='email'></label>" +
-      "<p class='err' id='emerr' role='alert'></p><button class='btn'>Change email</button><p class='note'>Saaz sends a confirmation link. The change only happens once it is opened.</p></form></section>" +
-      "<section data-ref='account-goals'><h2>What you're here to do</h2><div id='mygoals'><p class='note'>Loading…</p></div></section><div id='acctmsg'></div></div>";
-    // 8 Nov 2026: goals can change any time, from here or For you, without starting over. They change what Saaz shows, never what the account may do.
-    S.goals().then(function (g) {
-      var el = S.$("#mygoals"); if (!el) return;
-      var w = g && g.buying && g.selling ? "Buy and sell" : g && g.selling ? "Sell a car" : g && g.buying ? "Buy a car" : "";
-      el.innerHTML = w ? "<p><b>" + w + "</b>. Saaz uses your answers for <a href='#/for-you'>For you</a>.</p><div class='row'><a class='btn ghost' href='#/guide?q=intent'>Change what you're here to do</a>" +
-          "<a class='btn text' href='#/for-you'>Change your answers</a><button type='button' class='btn text' id='goalsreset'>Start over</button></div>"
-        : "<p>Not set. <a href='#/guide'>Answer a few questions</a> and Saaz shows the cars that fit you, or a plan to sell yours.</p>";
-      var rs = S.$("#goalsreset"); if (rs) rs.onclick = function () { S.confirmBtn(rs, function () { return S.saveGoals({ reset: true, buying: false, selling: false, step: null }).then(function () { S.toast("Your answers are cleared."); S.render(); }); }); };
-    });
-    if (S.accountMessages) S.accountMessages(S.$("#acctmsg"));
-    S.$("#f").onsubmit = function (e) { e.preventDefault(); var f = S.form(e.target); S.act(e.target.querySelector("button"), function () { return S.rpc("update_profile", { p_name: f.name, p_country: "UG", p_mobile: f.mobile }); }, "Saved."); };
-    S.$("#pw").onsubmit = function (e) {
-      e.preventDefault(); var f = S.form(e.target), err = S.$("#pwerr"); err.textContent = "";
-      if (f.password !== f.again) { err.textContent = "The two passwords don't match."; return; }
-      S.db.auth.updateUser({ password: f.password }).then(function (r) { if (r.error) throw r.error; e.target.reset(); S.toast("Password changed."); })
-        .catch(function (e2) { err.textContent = /reauthentication|recent/i.test(e2.message || "") ? "For safety, sign out and sign in again, then change your password." : S.friendly(e2); });
-    };
-    S.$("#em").onsubmit = function (e) {
-      e.preventDefault(); var f = S.form(e.target), err = S.$("#emerr"); err.textContent = "";
-      S.db.auth.updateUser({ email: f.email }, { emailRedirectTo: location.origin + location.pathname + "#/account" }).then(function (r) { if (r.error) throw r.error; e.target.reset(); S.toast("Check " + f.email + " for the confirmation link."); })
-        .catch(function (e2) { err.textContent = S.friendly(e2); });
-    };
-  }, "user");
+  // /account lives in app-notify.js since 11 Nov 2026 (loaded with it, see S.bundleFor): keeps the first visit inside its budget
 
   S.route("/inbox", function (v) {
     return S.q(S.db.from("notifications").select("*").eq("user_id", S.me().id).order("created_at", { ascending: false }).limit(100)).then(function (rows) {

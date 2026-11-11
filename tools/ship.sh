@@ -34,6 +34,8 @@ for d in src supabase tools tests project-docs brand .github; do
   if [ -d "$TMP/$d" ]; then rm -rf "${REPO:?}/$d"; cp -R "$TMP/$d" "$REPO/$d"; fi
 done
 for f in build.py README.md CLAUDE.md ruff.toml .gitignore; do if [ -f "$TMP/$f" ]; then cp "$TMP/$f" "$REPO/$f"; fi; done
+# 11 Nov 2026: project skills for coding agents (only .claude/skills; anything else of yours in .claude stays untouched)
+if [ -d "$TMP/.claude/skills" ]; then mkdir -p "$REPO/.claude"; rm -rf "$REPO/.claude/skills"; cp -R "$TMP/.claude/skills" "$REPO/.claude/skills"; fi
 python3 build.py
 # Quick gate: refuse to commit anything that fails it. CI on GitHub runs the full gate and every test suite after the push.
 gate_ok=1
@@ -43,7 +45,7 @@ python3 tools/ci/vendor_check.py || gate_ok=0
 if [ $gate_ok = 0 ]; then
   git reset -q; echo "Quick gate failed (lines above). Nothing was committed or pushed. Send the message above to Claude."; exit 1
 fi
-git add -A docs src supabase tools tests project-docs brand .github build.py README.md $(for f in CLAUDE.md ruff.toml .gitignore; do [ -f "$f" ] && echo "$f"; done)
+git add -A docs src supabase tools tests project-docs brand .github build.py README.md $( [ -d .claude/skills ] && echo .claude/skills ) $(for f in CLAUDE.md ruff.toml .gitignore; do [ -f "$f" ] && echo "$f"; done)
 
 if git diff --cached --quiet; then
   ahead=$(git rev-list --count origin/main..HEAD 2>/dev/null || echo 0)

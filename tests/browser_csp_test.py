@@ -1,5 +1,6 @@
 """The security policy on every page: nothing the site needs is blocked, outside scripts are, and Saaz won't run in a frame.
 Run after tests/stack/sync.sh, with the local stack up (site on :8777)."""
+import re, urllib.parse
 import os, pathlib, sys
 from playwright.sync_api import sync_playwright
 SITE = "http://localhost:8777/saaz/"; ROOT = pathlib.Path(os.environ.get("SAAZ_TEST", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sbtest")), "srv", "saaz")
@@ -38,7 +39,7 @@ with sync_playwright() as pw:
     # An outside script injected into the page is refused
     pg.goto(SITE + "#/browse"); pg.wait_for_timeout(800); blocked.clear()
     pg.evaluate("() => { const s = document.createElement('script'); s.src = 'https://example.com/x.js'; document.head.appendChild(s); }"); pg.wait_for_timeout(300)
-    check("a script from another site is refused", any("example.com" in t for _, t in blocked), blocked)
+    check("a script from another site is refused", any(urllib.parse.urlparse(u).hostname == "example.com" for _, t in blocked for u in re.findall(r"'(https?://[^']+)'", t)), blocked)   # the host itself (CodeQL #7)
     blocked.clear(); pg.evaluate("() => { document.body.insertAdjacentHTML('beforeend', '<img src=x onerror=\"window.__pwned=1\">'); }"); pg.wait_for_timeout(300)
     check("an injected inline event handler does not run", pg.evaluate("() => window.__pwned") is None)
     # Framing: a page on another origin puts Saaz in a frame

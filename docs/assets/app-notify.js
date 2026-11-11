@@ -5,6 +5,64 @@
 
   // S.kick (ask the SMS sender to run) lives in app-core.js since 5 Nov 2026: every visitor's actions can queue an SMS
 
+  // ---------- My account page (moved from app-core.js 11 Nov 2026; this file loads first on /account) ----------
+  S.route("/account", function (v) {
+    var p = S.me();
+    v.innerHTML = "<div class='narrow acct-page'><h1>Your account</h1><section><h2>Details</h2><form id='f' class='stack'>" +
+      "<label>Full name<input name='name' value='" + S.esc(p.name) + "' required minlength='2'></label>" +
+      "<label>Mobile number<input name='mobile' type='tel' value='" + S.esc(p.mobile) + "' placeholder='+256 7XX XXX XXX'></label>" +
+      "<p class='note'>" + (p.trusted ? "Trusted seller. " : "") + "Saaz operates in Uganda.</p><button class='btn'>Save details</button></form></section>" +
+      "<section><h2>Password</h2><form id='pw' class='stack'><label>New password (8 characters or more)<input name='password' type='password' minlength='8' required autocomplete='new-password'></label>" +
+      "<label>Type it again<input name='again' type='password' minlength='8' required autocomplete='new-password'></label><p class='err' id='pwerr' role='alert'></p><button class='btn'>Change password</button></form></section>" +
+      "<section><h2>Email</h2><p>Now: <b>" + S.esc(p.email) + "</b></p><form id='em' class='stack'><label>New email<input name='email' type='email' required autocomplete='email'></label>" +
+      "<p class='err' id='emerr' role='alert'></p><button class='btn'>Change email</button><p class='note'>Saaz sends a confirmation link. The change only happens once it is opened.</p></form></section>" +
+      "<section data-ref='account-goals'><h2>What you're here to do</h2><div id='mygoals'><p class='note'>Loading…</p></div></section><div id='acctmsg'></div></div>";
+    // 8 Nov 2026: goals can change any time, from here or For you, without starting over. They change what Saaz shows, never what the account may do.
+    S.goals().then(function (g) {
+      var el = S.$("#mygoals"); if (!el) return;
+      var w = g && g.buying && g.selling ? "Buy and sell" : g && g.selling ? "Sell a car" : g && g.buying ? "Buy a car" : "";
+      el.innerHTML = w ? "<p><b>" + w + "</b>. Saaz uses your answers for <a href='#/for-you'>For you</a>.</p><div class='row'><a class='btn ghost' href='#/guide?q=intent'>Change what you're here to do</a>" +
+          "<a class='btn text' href='#/for-you'>Change your answers</a><button type='button' class='btn text' id='goalsreset'>Start over</button></div>"
+        : "<p>Not set. <a href='#/guide'>Answer a few questions</a> and Saaz shows the cars that fit you, or a plan to sell yours.</p>";
+      var rs = S.$("#goalsreset"); if (rs) rs.onclick = function () { S.confirmBtn(rs, function () { return S.saveGoals({ reset: true, buying: false, selling: false, step: null }).then(function () { S.toast("Your answers are cleared."); S.render(); }); }); };
+    });
+    if (S.accountMessages) S.accountMessages(S.$("#acctmsg"));
+    S.$("#f").onsubmit = function (e) { e.preventDefault(); var f = S.form(e.target); S.act(e.target.querySelector("button"), function () { return S.rpc("update_profile", { p_name: f.name, p_country: "UG", p_mobile: f.mobile }); }, "Saved."); };
+    S.$("#pw").onsubmit = function (e) {
+      e.preventDefault(); var f = S.form(e.target), err = S.$("#pwerr"); err.textContent = "";
+      if (f.password !== f.again) { err.textContent = "The two passwords don't match."; return; }
+      // 11 Nov 2026: with "Require reauthentication" on (Supabase, Attack Protection), someone signed in for more than a day is
+      // asked for a code Supabase emails them, then the change goes through. With it off, the first call simply works.
+      var pwForm = e.target, b = pwForm.querySelector("button:not([type=button])"), code = pwForm.querySelector("input[name=nonce]");
+      b.disabled = true;
+      S.db.auth.updateUser(code ? { password: f.password, nonce: f.nonce } : { password: f.password }).then(function (r) {
+        if (r.error) throw r.error;
+        pwForm.reset(); var cl = pwForm.querySelector("[data-ref=pw-code]"); if (cl) cl.remove(); b.disabled = false; S.toast("Password changed.");
+      }).catch(function (e2) {
+        b.disabled = false;
+        var c = e2 && (e2.code || ""), m = e2 && e2.message || "";
+        if (c === "reauthentication_needed" || (!code && /reauthentication/i.test(m))) {
+          return S.db.auth.reauthenticate().then(function (r2) {
+            if (r2 && r2.error) throw r2.error;
+            pwForm.insertAdjacentHTML("afterbegin", "<label data-ref='pw-code'>Code from your email<input name='nonce' inputmode='numeric' autocomplete='one-time-code' required maxlength='10'></label>");
+            err.textContent = "For your safety, Saaz emailed a code to " + S.me().email + ". Enter it above, then press Change password again.";
+            pwForm.querySelector("input[name=nonce]").focus();
+          }).catch(function (e3) { err.textContent = S.friendly(e3); });
+        }
+        if (c === "reauthentication_not_valid" || (code && /reauthentication|nonce|code/i.test(m))) {
+          var cl2 = pwForm.querySelector("[data-ref=pw-code]"); if (cl2) cl2.remove();   // a code works once: the next press sends a new one
+          err.textContent = "That code isn't right or has expired. Press Change password to get a new one."; return;
+        }
+        err.textContent = S.friendly(e2);
+      });
+    };
+    S.$("#em").onsubmit = function (e) {
+      e.preventDefault(); var f = S.form(e.target), err = S.$("#emerr"); err.textContent = "";
+      S.db.auth.updateUser({ email: f.email }, { emailRedirectTo: location.origin + location.pathname + "#/account" }).then(function (r) { if (r.error) throw r.error; e.target.reset(); S.toast("Check " + f.email + " for the confirmation link."); })
+        .catch(function (e2) { err.textContent = S.friendly(e2); });
+    };
+  }, "user");
+
   // ---------- My account: mobile check and message settings ----------
   S.accountMessages = function (el) {
     if (!el) return;

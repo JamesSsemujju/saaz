@@ -33,12 +33,13 @@ class Assets(HTMLParser):
         if tag == "link" and d.get("rel") in ("stylesheet", "preload", "icon") and d.get("href"): self.urls.append(d["href"])
 
 # 1. The build that is live (Pages can take a few minutes to show a new build everywhere)
-deadline = time.time() + a.wait
+# Backs off 5, 10, 20, 40, 60, 60... seconds instead of asking every 15: fewer requests while Pages is still publishing.
+deadline = time.time() + a.wait; pause = 5
 while True:
     code, cfg, secs, _ = get(SITE + "assets/config.js?nocache=" + str(int(time.time())))
     m = re.search(r"window\.SAAZ=(\{.*\});", cfg); conf = json.loads(m.group(1)) if m else {}
     if not a.expect_build or conf.get("build") == a.expect_build or time.time() > deadline: break
-    time.sleep(15)
+    time.sleep(min(pause, max(1, deadline - time.time()))); pause = min(pause * 2, 60)
 check("config.js answers", code == 200 and bool(conf), f"HTTP {code}")
 if a.expect_build: check("the live site serves the build just published", conf.get("build") == a.expect_build, f"live {conf.get('build')!r}, expected {a.expect_build!r}")
 else: print(f"info live build: {conf.get('build')}")

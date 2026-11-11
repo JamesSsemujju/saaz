@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -eo pipefail   # 9 Nov 2026: a failed build used to be hidden by "| tail -1", and the browser tests then ran against the old site
 # Rebuild and copy the site into the test server with local database settings.
 # The live Supabase address is swapped for the local stand-in everywhere it appears: assets/config.js and each page's security policy.
 cd ${SAAZ_REPO:-$(cd "$(dirname "$0")/../.." && pwd)} && python3 build.py | tail -1

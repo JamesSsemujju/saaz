@@ -405,6 +405,73 @@
     if (!n) return "";
     return "<p class='insp-checks'>" + p + " of " + n + " checks passed" + (a ? ". " + a + " advised" : "") + (f ? ". " + f + " failed" : "") + ".</p>";
   }
+  // ---------- The story of a Saaz car (part 32, 9 Nov 2026) ----------
+  // Saaz's content team films each Saaz car and writes the same story here. Parts of the photo carry hidden areas: no dots are
+  // drawn; moving over a part (tapping on a phone) shows what the film says about it, with a link to that moment of the film.
+  // Saaz-owned cars only; the database returns nothing for any other car. Areas are stored as shares of the photo, so they
+  // stay on the part whatever size the photo is shown at.
+  var FILM_SITE = { instagram: "Instagram", youtube: "YouTube", youtu: "YouTube", tiktok: "TikTok", facebook: "Facebook", fb: "Facebook" };
+  S.filmSite = function (url) { return FILM_SITE[String(url || "").replace(/^https:\/\/(www\.|m\.)?/, "").split(/[./]/)[0]] || "the film"; };
+  S.filmAt = function (url, t) { return /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(url || "") && t != null ? url + (url.indexOf("?") >= 0 ? "&" : "?") + "t=" + t : url; };
+  S.mmss = function (t) { return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2); };
+  S.mountStory = function (v, l, story) {
+    var main = S.$(".gallery .main", v), img = S.$("#mainphoto", v);
+    if (!story || !l.saaz_owned || !main || !img || !(story.points || []).length && !story.video_url) return function () {};
+    var pts = [], layer = document.createElement("div"), cap = document.createElement("div"), touch = window.matchMedia && matchMedia("(hover: none)").matches;
+    layer.className = "cs-areas"; cap.className = "cs-cap"; cap.hidden = true; cap.setAttribute("role", "status");
+    main.classList.add("cs-on"); main.appendChild(layer); main.appendChild(cap);
+    var hint = document.createElement("p"); hint.className = "cs-hint"; hint.setAttribute("data-ref", "story-hint");
+    S.$(".gallery", v).appendChild(hint);
+    var box = function () {   // where the photo really sits in its 4:3 frame (it fills the frame, centred)
+      var bw = main.clientWidth, bh = main.clientHeight, nw = img.naturalWidth || 4, nh = img.naturalHeight || 3, k = Math.max(bw / nw, bh / nh);
+      return { w: nw * k, h: nh * k, x: (bw - nw * k) / 2, y: (bh - nh * k) / 2, bw: bw, bh: bh };
+    };
+    var place = function () {
+      var b = box();
+      S.$$(".cs-area", layer).forEach(function (a) { var p = pts[+a.dataset.k];
+        a.style.left = (b.x + p.x * b.w) + "px"; a.style.top = (b.y + p.y * b.h) + "px"; a.style.width = (p.w * b.w) + "px"; a.style.height = (p.h * b.h) + "px"; });
+    };
+    var hide = function () { cap.hidden = true; S.$$(".cs-area", layer).forEach(function (a) { a.removeAttribute("aria-expanded"); }); };
+    var show = function (a) {
+      var p = pts[+a.dataset.k], b = box(), url = S.filmAt(story.video_url, p.video_at);
+      S.$$(".cs-area", layer).forEach(function (x) { if (x !== a) x.removeAttribute("aria-expanded"); }); a.setAttribute("aria-expanded", "true");
+      cap.innerHTML = "<b>" + esc(p.title) + "</b>" + (p.body ? "<span>" + esc(p.body) + "</span>" : "") +
+        (url ? "<a href='" + esc(url) + "' target='_blank' rel='noopener'>Watch it in the film" + (p.video_at != null ? " at " + S.mmss(p.video_at) : "") + "</a>" : "");
+      cap.hidden = false;
+      if (b.bw < 520) {   // phone: across the photo, at the end away from the part, so the part stays in view
+        var low = b.y + (p.y + p.h / 2) * b.h > b.bh / 2;
+        cap.style.left = "8px"; cap.style.right = "8px"; cap.style.width = "auto"; cap.style.top = low ? "8px" : "auto"; cap.style.bottom = low ? "auto" : "8px"; return;
+      }
+      var ax = b.x + (p.x + p.w / 2) * b.w, ay = b.y + p.y * b.h, cw = Math.min(300, b.bw - 16);
+      cap.style.right = "auto"; cap.style.bottom = "auto"; cap.style.width = cw + "px";
+      cap.style.left = Math.max(8, Math.min(ax < b.bw / 2 ? b.x + (p.x + p.w) * b.w + 12 : b.x + p.x * b.w - cw - 12, b.bw - cw - 8)) + "px";
+      cap.style.top = Math.max(8, Math.min(ay, b.bh - cap.offsetHeight - 8)) + "px";
+    };
+    var draw = function (i) {
+      hide(); var photo = (l.photos || [])[i];
+      pts = (story.points || []).filter(function (p) { return p.photo === photo; });
+      layer.innerHTML = pts.map(function (p, k) { return "<button type='button' class='cs-area' data-k='" + k + "' aria-label='" + esc(p.title) + "'></button>"; }).join("");
+      S.$$(".cs-area", layer).forEach(function (a) {
+        if (!touch) { a.onmouseenter = function () { show(a); }; a.onmouseleave = hide; }
+        a.onfocus = function () { if (a.matches(":focus-visible")) show(a); }; a.onblur = hide;   // keyboard; a tap's focus would undo its own click
+        a.onclick = function (e) { e.stopPropagation(); a.getAttribute("aria-expanded") === "true" ? hide() : show(a); };
+      });
+      var any = (story.points || []).length;
+      hint.textContent = pts.length ? (touch ? "Tap any part of the car to read about it." : "Move over any part of the car to read about it.")
+        : any ? "This photo has no story. Other photos of this car do." : "";
+      hint.hidden = !hint.textContent;
+      if (img.complete && img.naturalWidth) place(); else img.addEventListener("load", place, { once: true });
+    };
+    if (window.ResizeObserver) new ResizeObserver(place).observe(main); else window.addEventListener("resize", place);
+    document.addEventListener("click", function (e) { if (!main.contains(e.target)) hide(); });
+    // the film, at the top of the details
+    var det = S.$("[data-ref=car-details]", v);
+    if (det && (story.headline || story.intro || story.video_url)) det.insertAdjacentHTML("afterbegin", "<div class='cs-film' data-ref='car-film'><h2>" + esc(story.headline || "The film") + "</h2>" +
+      (story.intro ? "<p>" + esc(story.intro) + "</p>" : "") + (story.video_url ? "<a class='btn' href='" + esc(story.video_url) + "' target='_blank' rel='noopener'>Watch the film on " + S.filmSite(story.video_url) + "</a>" : "") +
+      "<p class='note'>Filmed and written by Saaz for the cars Saaz sells.</p></div>");
+    draw(0);
+    return draw;
+  };
   S.route("/car/([A-Z0-9-]+)", function (v, m) {
     var ref = m[0];
     return S.carData(ref).then(function (cd) {
@@ -471,8 +538,11 @@
           b.onclick = function () {
             var i = +b.dataset.i, mp = S.$("#mainphoto"); mp.src = ph[i]; mp.alt = "Photo " + (i + 1) + " of " + ph.length;
             S.$$(".shots button", v).forEach(function (x) { x.removeAttribute("aria-current"); }); b.setAttribute("aria-current", "true");
+            if (storyAt) storyAt(i);
           };
         });
+        var storyAt = null;
+        if (l.saaz_owned) S.rpc("car_story", { p_listing: l.id }).then(function (story) { if (v.isConnected) storyAt = S.mountStory(v, l, story); }).catch(function () {});
         var ai = S.$("#askinsp"); if (ai) ai.onclick = function () { S.act(ai, function () { return S.rpc("buyer_request_inspection", { p_listing: l.id }); }, function (x) { return "Asked. Inspection " + x.inspection_id + ": Saaz is bringing in a certified garage. We'll tell you which, and its number."; }); };
         var sv = S.$("#save"); if (sv) sv.onclick = function () { S.act(sv, function () { return S.rpc("toggle_save", { p_listing: l.id }); }, function (on) { return on ? "Saved." : "Removed from saved."; }); };
         var of = S.$("#offer");
@@ -668,7 +738,7 @@
         var lf = S.$("#lf");
         lf.onsubmit = function (e2) {
           e2.preventDefault(); var f = S.form(lf), lb = lf.querySelector("button"), le = S.$("#lerr"); lb.disabled = true; le.textContent = "";
-          S.db.auth.signInWithPassword({ email: f.email, password: f.password }).then(function (x) {
+          S.captcha(lf).then(function (tk) { return S.db.auth.signInWithPassword({ email: f.email, password: f.password, options: { captchaToken: tk } }); }).then(function (x) {
             if (x.error) throw x.error;
             return S.loadRoles();
           }).then(function () {

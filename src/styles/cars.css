@@ -165,3 +165,22 @@
 .explore .none{color:var(--mut);opacity:.55}
 .explore a.body-type:hover,.explore a.make:hover{color:var(--navy)}
 .explore a.body-type:hover svg{stroke:var(--navy)}
+
+/* The story of a Saaz car (part 32, 9 Nov 2026). Three planes: the photo at the back, the part of the car in the middle,
+   the caption on top, overlapping the photo. No dots on the car: a hidden area under each part; the hint under the photo
+   says to move over (or tap) any part. The caption is the one dark surface; its link is the only thing in it to tap. */
+.gallery .main.cs-on{position:relative}
+.cs-areas{position:absolute;inset:0}
+.cs-area{position:absolute;border:0;padding:0;margin:0;background:transparent;border-radius:var(--radius-sm);cursor:help;transition:box-shadow .2s ease,background-color .2s ease}
+.cs-area:hover,.cs-area[aria-expanded=true],.cs-area:focus-visible{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 0 9999px rgba(var(--shade),.18)}
+.cs-area:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.cs-cap{position:absolute;z-index:2;display:grid;gap:var(--sp-1);padding:var(--sp-3) var(--sp-4);border-radius:var(--radius-sm);background:rgba(6,20,27,.88);color:var(--white);
+  font-size:var(--fs-sm);line-height:var(--lh-sm);box-shadow:0 12px 32px rgba(var(--shade),.35);pointer-events:auto}
+.cs-cap b{font-size:var(--fs-lg);line-height:var(--lh-lg);font-weight:600}
+.cs-cap span{color:var(--mut-on-dark)}
+.cs-cap a{color:var(--white);text-underline-offset:3px;margin-top:var(--sp-1);font-weight:500}
+.cs-hint{margin:var(--sp-2) 0 0;color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.cs-film{display:grid;gap:var(--sp-3);justify-items:start;padding-bottom:var(--sp-5);margin-bottom:var(--sp-5);border-bottom:1px solid var(--line);grid-column:1/-1}
+.cs-film h2{margin:0}
+.cs-film p{margin:0;max-width:var(--measure)}
+@media (prefers-reduced-motion:reduce){.cs-area{transition:none}}

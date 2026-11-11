@@ -44,6 +44,8 @@ EOF
 
 # 4. Security
 step "no secrets in the repository" python3 tools/ci/secret_scan.py
+step "vibe security audit patterns (secrets, weak hashing, injection, CORS, redirects, debug logs, error leaks, test keys, gitignore)" bash -c "python3 tools/ci/vibe_audit.py --self-test >/dev/null && python3 tools/ci/vibe_audit.py"
+step "sleep ratchet (no test file gains a hard-coded wait) and quarantine rules" bash -c "python3 tools/ci/sleep_ratchet.py && python3 tests/run_suites.py --self-test"
 if [ -z "${SKIP_AUDIT:-}" ]; then
   step "Python packages: no known vulnerabilities" pip-audit -r tests/requirements.txt --progress-spinner off
   step "npm and vendored code: no known vulnerabilities" bash -c 'cd tests/unit && npm audit --audit-level=low'

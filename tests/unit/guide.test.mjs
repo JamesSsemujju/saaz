@@ -56,3 +56,9 @@ test("close: 20% over budget, any body, gearbox or place; makes still count", ()
   assert.deepEqual(ids(S.matchCars(rows, { bodies: ["Pickup"], budget_max: 50000000 }, true)).sort(), ["A", "B", "C"]);   // up to 60m
   assert.deepEqual(ids(S.matchCars(rows, { makes: ["Nissan"] }, true)), []);
 });
+
+// 9 Nov 2026 (CodeQL #9): the make is removed from the typed text without building a regex from it, so odd characters are safe
+test("parseCar keeps the model when the make has regex characters", () => {
+  const r = S.parseCar("Alfa (Romeo) Giulietta 2012", ["Alfa (Romeo)", "Toyota"]);
+  assert.equal(r.year, 2012); assert.equal(r.make, "Alfa (Romeo)"); assert.equal(r.model, "Giulietta");   // the old regex left "(Romeo)" in the model
+});

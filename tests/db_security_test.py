@@ -26,7 +26,11 @@ def err(uid, q, a=()):
 def check(n, c, x=""):
     global ok, bad
     if c: ok += 1; print("PASS", n)
-    else: bad += 1; print("FAIL", n, x)
+    else: bad += 1; print("FAIL", n, redact(x))
+def redact(x):   # 9 Nov 2026 (CodeQL #6): a leak is reported by where it was found, never by printing the private value itself
+    t = str(x)
+    for sec in sorted(globals().get("SECRETS", ()), key=len, reverse=True): t = t.replace(str(sec), "[private value, %d characters]" % len(str(sec)))
+    return t[:400]
 def user(e, n, mobile):
     x = su("select id from auth.users where email=%s", (e,))
     if x: return x[0][0]
@@ -206,6 +210,7 @@ for who, uid in OUTSIDERS.items():
 VISITOR_OK = {"check_request", "browse_listings", "whats_selling", "listing_stats", "record_view", "review_document", "verify_review", "lookup_inspection",
               "my_roles", "model_sales_public", "promotion_public", "car_history", "search_cars", "search_catalog",
               "log_event", "log_client_error",   # part 31: write-only, cleaned, rate limited, nothing read back
+              "car_story",   # part 32: the story of a Saaz car on sale; nothing for other cars or drafts
               # used inside row security policies, so the visitor's role must be able to run them; each answers only about the caller
               "is_admin", "is_full_admin", "my_garage_id", "my_garage_role", "my_team_garage", "garage_sees", "garage_sees_listing_work",
               "garage_on_listing", "is_seller_of", "is_listing_seller", "deal_side", "can_see_deal", "can_read_messages", "i_own_team",

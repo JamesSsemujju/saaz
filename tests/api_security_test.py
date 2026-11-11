@@ -39,4 +39,13 @@ s, _ = req("GET", "/tasks", None, B, "build"); check("Build Assistant schema not
 s, _ = req("POST", "/rpc/opinions_of", {"p_review": "00000000-0000-0000-0000-000000000000"}, B); check("internal helper not callable over the API", s in (401, 403, 404), s)
 s, r = req("POST", "/rpc/admin_set_setting", {"p_key": "min_offer_pct", "p_value": 1}, B); check("admin function refused to a buyer", s >= 400 and b"Admins only" in r, r)
 forged = B.split(".")[0] + "." + B.split(".")[1] + ".forged"; s, _ = req("GET", "/profiles", None, forged); check("token with a forged signature refused", s == 401, s)
+# 9 Nov 2026 (CodeQL #2 to #5, #8): the local Supabase stand-in keeps files inside its store and sends REST calls only to PostgREST
+def raw(path, method="GET", data=None, hdr=None):
+    import http.client
+    c = http.client.HTTPConnection("127.0.0.1", 54321, timeout=10); c.request(method, path, body=data, headers=hdr or {}); r = c.getresponse(); return r.status, r.read()[:200]
+for bad_path in ("/storage/v1/object/public/../../fakesb.py", "/storage/v1/object/public/car-photos/%2e%2e/%2e%2e/fakesb.py", "/storage/v1/object/public//etc/passwd"):
+    s, body = raw(bad_path); check(f"stand-in: no file outside the store ({bad_path})", s == 404 and b"psycopg2" not in body, (s, body))
+for bad_rest in ("/rest/v1@127.0.0.1:8777/saaz/", "/rest/v1/../../x", "/rest/v1//evil"):
+    s, body = raw(bad_rest); check(f"stand-in: REST path can't go elsewhere ({bad_rest})", s in (400, 404) and b"<html" not in body.lower(), (s, body))   # refused, never forwarded
+s, _ = raw("/rest/v1/rpc/search_catalog"); check("stand-in: a normal REST call still works", s == 200, s)
 print(f"\n{ok} passed, {bad} failed"); sys.exit(1 if bad else 0)

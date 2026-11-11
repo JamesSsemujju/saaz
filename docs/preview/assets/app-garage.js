@@ -39,7 +39,7 @@
       e.preventDefault(); var form = e.target, f = S.form(form), p = S.garagePayload(form), b = form.querySelector("button");
       ["acc_name", "acc_email", "acc_mobile", "acc_password", "honest"].forEach(function (k) { delete p[k]; });
       b.disabled = true;
-      var ready = signed ? Promise.resolve() : S.db.auth.signUp({ email: f.acc_email, password: f.acc_password, options: { data: { name: f.acc_name, country: "UG", mobile: f.acc_mobile } } })
+      var ready = signed ? Promise.resolve() : S.captcha(form).then(function (tk) { return S.db.auth.signUp({ email: f.acc_email, password: f.acc_password, options: { captchaToken: tk, data: { name: f.acc_name, country: "UG", mobile: f.acc_mobile } } }); })
         .then(function (r) {
           if (r.error) throw r.error;
           if (!r.data.session) { try { localStorage.setItem("saaz-pending-garage", JSON.stringify(p)); } catch (x) {} throw new Error("Check your email to confirm your account, then sign in: your application will be sent then."); }

@@ -716,6 +716,25 @@ label:has(>.dd){position:relative}
 .explore a.body-type:hover,.explore a.make:hover{color:var(--navy)}
 .explore a.body-type:hover svg{stroke:var(--navy)}
 
+/* The story of a Saaz car (part 32, 9 Nov 2026). Three planes: the photo at the back, the part of the car in the middle,
+   the caption on top, overlapping the photo. No dots on the car: a hidden area under each part; the hint under the photo
+   says to move over (or tap) any part. The caption is the one dark surface; its link is the only thing in it to tap. */
+.gallery .main.cs-on{position:relative}
+.cs-areas{position:absolute;inset:0}
+.cs-area{position:absolute;border:0;padding:0;margin:0;background:transparent;border-radius:var(--radius-sm);cursor:help;transition:box-shadow .2s ease,background-color .2s ease}
+.cs-area:hover,.cs-area[aria-expanded=true],.cs-area:focus-visible{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 0 9999px rgba(var(--shade),.18)}
+.cs-area:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.cs-cap{position:absolute;z-index:2;display:grid;gap:var(--sp-1);padding:var(--sp-3) var(--sp-4);border-radius:var(--radius-sm);background:rgba(6,20,27,.88);color:var(--white);
+  font-size:var(--fs-sm);line-height:var(--lh-sm);box-shadow:0 12px 32px rgba(var(--shade),.35);pointer-events:auto}
+.cs-cap b{font-size:var(--fs-lg);line-height:var(--lh-lg);font-weight:600}
+.cs-cap span{color:var(--mut-on-dark)}
+.cs-cap a{color:var(--white);text-underline-offset:3px;margin-top:var(--sp-1);font-weight:500}
+.cs-hint{margin:var(--sp-2) 0 0;color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.cs-film{display:grid;gap:var(--sp-3);justify-items:start;padding-bottom:var(--sp-5);margin-bottom:var(--sp-5);border-bottom:1px solid var(--line);grid-column:1/-1}
+.cs-film h2{margin:0}
+.cs-film p{margin:0;max-width:var(--measure)}
+@media (prefers-reduced-motion:reduce){.cs-area{transition:none}}
+
 /* app.css: the marketplace app at /app/. Mobile first; everything scoped under .appbody so the public site is untouched. */
 .appbody{background:var(--soft);color:var(--ink);min-height:100vh}
 .appbody main{min-height:60vh}
@@ -1137,6 +1156,23 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .appbody a:active,.appbody .car:active{opacity:.65;transition:opacity 0s}
 .appbody a,.appbody .car{transition:opacity .08s ease}
 @media(prefers-reduced-motion:reduce){.imgfade .car-photo img.is-loaded,.imgfade #mainphoto.is-loaded,.imgfade .thumbs img.is-loaded{animation:none}}
+
+/* Admin: story for the website (part 32). The photo shown whole, so marks are in shares of the real photo. */
+.st-photos{display:flex;gap:var(--sp-2);overflow-x:auto;margin-top:var(--sp-4)}
+.st-photos button{display:grid;gap:var(--sp-1);flex:none;width:112px;padding:0;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--white);font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--mut);overflow:hidden}
+.st-photos button[aria-pressed=true]{border-color:var(--navy);color:var(--navy)}
+.st-photos img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.st-photos span{padding:0 var(--sp-2) var(--sp-1)}
+.st-canvas{position:relative;margin-top:var(--sp-3);max-width:var(--doc);cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.st-canvas img{display:block;width:100%;height:auto;border-radius:var(--radius-sm)}
+.st-boxes{position:absolute;inset:0;pointer-events:none}
+.st-boxes i,.st-new{position:absolute;border:2px solid var(--white);box-shadow:0 0 0 1px var(--navy);border-radius:4px;background:rgba(255,255,255,.12)}
+.st-boxes b{position:absolute;left:0;top:0;min-width:22px;height:22px;display:grid;place-items:center;background:var(--navy);color:var(--white);font-size:var(--fs-xs);font-style:normal}
+.st-new{pointer-events:none;border-style:dashed}
+.st-list{display:grid;gap:0;margin-top:var(--sp-3);border-top:1px solid var(--line)}
+.st-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--sp-2) var(--sp-3);padding:var(--sp-3) 0;border-bottom:1px solid var(--line);align-items:start}
+.st-row > :not(b){grid-column:2}
+@media(min-width:1024px){.st-row{grid-template-columns:24px minmax(0,1fr) minmax(0,2fr) 120px auto}.st-row > :not(b){grid-column:auto}}
 
 /* guide.css: "Let Saaz guide you" and For you (8 Nov 2026). After the Tourly reference: a conversation, not a form.
    Saaz's turns sit on the left with a small label, the person's answers on the right in navy. Answers to tap are pills under

@@ -12,8 +12,10 @@ on:
 permissions:
   contents: read
 concurrency:
+  # A newer push to the same branch or pull request makes the older run pointless: cancel it so runners and the free
+  # minutes go to the change that matters. main is never cancelled: every commit there must finish so Deploy can use it.
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 env:
   PYTHON_VERSION: "3.13"
   # Python packages only as ready-made builds: a package that builds itself during install can download things and fail on a

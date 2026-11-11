@@ -1,10 +1,23 @@
 """Local stand-in for Supabase: auth (sign-up, sign-in, sessions) and storage, plus a proxy to PostgREST for /rest/v1."""
-import base64, hashlib, hmac, json, os, time, uuid, urllib.request, urllib.error, psycopg2
+import base64, hashlib, hmac, json, os, re, time, uuid, urllib.request, urllib.error, psycopg2
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 SECRET = b"saaz-local-test-secret-saaz-local-test-secret"
 PG = dict(host="/var/tmp/saazpg", port=5433, user="postgres", dbname="sb")
+HERE = os.path.dirname(os.path.abspath(__file__)); NONCE = {}
+def auth_mode():
+    try: return json.load(open(os.path.join(HERE, "auth_mode.json")))
+    except (OSError, ValueError): return {}
 STORE = os.path.join(os.path.dirname(__file__), "storage"); os.makedirs(STORE, exist_ok=True)
-PW = {}
+# 9 Nov 2026 (CodeQL #2 to #5): a storage key from a request becomes a file path only if it stays inside STORE: plain names
+# separated by "/", no "..", no absolute paths, and the resolved path checked again.
+SAFE_KEY = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9_.-]*(/[A-Za-z0-9_-][A-Za-z0-9_.-]*)*$")
+def in_store(key):
+    if not SAFE_KEY.match(key or "") or ".." in key: return None
+    root = os.path.realpath(STORE); f = os.path.realpath(os.path.join(root, key))
+    return f if f.startswith(root + os.sep) else None
+# PostgREST paths: a table or /rpc/<name>, then an optional query. Nothing that could change host or scheme.
+REST_PATH = re.compile(r"^/(rpc/)?[A-Za-z0-9_]+(\?[^#\s\\]*)?$")
+PW = {}   # passwords changed through this server, by user id: a fresh database has new ids, so nothing leaks into the next suite (11 Nov 2026)
 SESS = {}  # refresh token -> (uid, session id)
 import struct, secrets as _secrets
 def totp(secret, t=None):
@@ -67,12 +80,23 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"message": "not found"})
     def auth(self, method, p):
         data = json.loads(self.body() or b"{}") if method in ("POST", "PUT") else {}
+        # 11 Nov 2026: Supabase's Attack Protection, switched on by a test writing auth_mode.json next to this file:
+        # {"captcha": true} refuses sign-up, sign-in, reset and resend without the test token, as Supabase does with CAPTCHA on;
+        # {"reauth": true} asks for an emailed code before a password change, as "Require reauthentication" does.
+        mode = auth_mode()
+        if mode.get("captcha") and any(p.startswith("/auth/v1/" + x) for x in ("signup", "token?grant_type=password", "recover", "resend")) \
+                and (data.get("gotrue_meta_security") or {}).get("captcha_token") != "turnstile-test-ok":
+            return self.send(400, {"code": 400, "error_code": "captcha_failed", "msg": "captcha protection: request disallowed (captcha_failed)"})
+        if p.startswith("/auth/v1/resend"): return self.send(200, {})
+        if p.startswith("/auth/v1/reauthenticate"):
+            NONCE[self.uid()] = "246810"; open(os.path.join(HERE, "auth_nonce.txt"), "w").write("246810"); return self.send(200, {})
         if p.startswith("/auth/v1/signup"):
             email = data["email"].lower()
             if db("select 1 from auth.users where email=%s", (email,)): return self.send(422, {"code": 422, "error_code": "user_already_exists", "msg": "User already registered"})
+            if len(data.get("password") or "") < 8: return self.send(422, {"code": 422, "error_code": "weak_password", "msg": "Password should be at least 8 characters."})   # Saaz's setting (Attack Protection)
             meta = data.get("data") or {}
             uid = db("insert into auth.users (email, raw_user_meta_data) values (%s,%s) returning id", (email, json.dumps(meta)))[0][0]
-            PW[email] = data["password"]; return self.send(200, session(uid, email, meta))
+            PW[str(uid)] = data["password"]; return self.send(200, session(uid, email, meta))
         if p.startswith("/auth/v1/token"):
             if "refresh_token" in p:
                 uid, sid = SESS.get(data.get("refresh_token", ""), (None, None))
@@ -85,12 +109,17 @@ class H(BaseHTTPRequestHandler):
                 r = db("select email, raw_user_meta_data from auth.users where id=%s", (uid,))
                 return self.send(200, session(uid, r[0][0], r[0][1], sid))
             email = data.get("email", "").lower(); r = db("select id, raw_user_meta_data from auth.users where email=%s", (email,))
-            if not r or PW.get(email, "demo1234") != data.get("password"):
+            if not r or PW.get(str(r[0][0]), "demo1234") != data.get("password"):
                 return self.send(400, {"code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"})
             return self.send(200, session(r[0][0], email, r[0][1]))
         if p.startswith("/auth/v1/user"):
             uid = self.uid(); r = db("select email, raw_user_meta_data from auth.users where id=%s", (uid,))
-            if method == "PUT" and data.get("password"): PW[r[0][0]] = data["password"]
+            if method == "PUT" and data.get("password") and mode.get("reauth"):
+                if not data.get("nonce"): return self.send(400, {"code": 400, "error_code": "reauthentication_needed", "msg": "Password update requires reauthentication"})
+                if data["nonce"] != NONCE.pop(uid, None): return self.send(400, {"code": 400, "error_code": "reauthentication_not_valid", "msg": "Verification code not found or expired"})
+            if method == "PUT" and data.get("password") and len(data["password"]) < 8:
+                return self.send(422, {"code": 422, "error_code": "weak_password", "msg": "Password should be at least 8 characters."})
+            if method == "PUT" and data.get("password"): PW[str(uid)] = data["password"]
             return self.send(200, session(uid, r[0][0], r[0][1], self.claims().get("session_id"))["user"])
         if p.startswith("/auth/v1/factors"):
             return self.mfa(method, p, data)
@@ -137,18 +166,20 @@ class H(BaseHTTPRequestHandler):
         self.send(404, {"msg": "not found"})
     def storage(self, method, p):
         if p.startswith("/storage/v1/object/public/"):
-            f = os.path.join(STORE, p[len("/storage/v1/object/public/"):].split("?")[0])
-            if not os.path.exists(f): return self.send(404, {"message": "not found"})
+            f = in_store(p[len("/storage/v1/object/public/"):].split("?")[0])
+            if not f or not os.path.isfile(f): return self.send(404, {"message": "not found"})
             return self.send(200, open(f, "rb").read(), "image/webp")
         if p.startswith("/storage/v1/object/") and method in ("POST", "PUT"):
             key = p[len("/storage/v1/object/"):].split("?")[0]
-            if not self.uid() or key.split("/")[1] != self.uid(): return self.send(403, {"message": "new row violates row-level security policy"})
+            if not self.uid() or len(key.split("/")) < 3 or key.split("/")[1] != self.uid(): return self.send(403, {"message": "new row violates row-level security policy"})
+            f = in_store(key)
+            if not f: return self.send(400, {"message": "Invalid key"})
             data = self.body(); ct = self.headers.get("Content-Type", "")
             if ct.startswith("multipart/form-data"):  # supabase-js sends Blobs as multipart, like real Supabase accepts
                 import email.parser, email.policy
                 msg = email.parser.BytesParser(policy=email.policy.default).parsebytes(b"Content-Type: " + ct.encode() + b"\r\n\r\n" + data)
                 data = [part.get_payload(decode=True) for part in msg.iter_parts() if part.get_filename() is not None or part.get_content_type() != "text/plain"][-1]
-            f = os.path.join(STORE, key); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "wb").write(data)
+            os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "wb").write(data)
             # Like real Supabase: every upload is a row in storage.objects (the photo-owner rule in part 20 checks it)
             bucket, name = key.split("/", 1); db("insert into storage.objects (bucket_id, name) values (%s, %s)", (bucket, name))
             return self.send(200, {"Key": key, "Id": str(uuid.uuid4())})
@@ -166,7 +197,9 @@ class H(BaseHTTPRequestHandler):
         if not auth or auth == "Bearer " + "LOCALANON": auth = "Bearer " + anon()
         hdrs = {k: v for k, v in self.headers.items() if k.lower() in ("content-type", "prefer", "accept", "range", "accept-profile", "content-profile")}
         hdrs["Authorization"] = auth
-        req = urllib.request.Request("http://127.0.0.1:54330" + p[len("/rest/v1"):], data=self.body() if method != "GET" else None, method=method, headers=hdrs)
+        tail = p[len("/rest/v1"):]
+        if not REST_PATH.match(tail): return self.send(400, {"message": "bad path"})   # the path can't point the request anywhere else (CodeQL #8)
+        req = urllib.request.Request("http://127.0.0.1:54330" + tail, data=self.body() if method != "GET" else None, method=method, headers=hdrs)
         try:
             with urllib.request.urlopen(req) as r: code, data, ct = r.status, r.read(), r.headers.get("Content-Type", "application/json"); extra = r.headers.get("Content-Range")
         except urllib.error.HTTPError as e: code, data, ct, extra = e.code, e.read(), e.headers.get("Content-Type", "application/json"), None

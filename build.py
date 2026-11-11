@@ -43,14 +43,27 @@ def load(p): return json.loads((SRC / p).read_text(encoding="utf-8"))
 # 30 Oct 2026 (security): every page gets one Content Security Policy and referrer policy, stamped here in write(), so no page
 # can be built without it. Scripts only from this site; the few inline scripts are allowed by their hash, computed from the page.
 # GitHub Pages can't send headers, so frame-ancestors is not available here; app-core.js refuses to run inside a frame instead.
-def csp_meta(page, supabase_url):
+class _InlineScripts(__import__("html.parser").parser.HTMLParser):
+    """Every inline <script> body, exactly as the browser hashes it. 9 Nov 2026 (CodeQL #1): an HTML parser, not a regex, so
+    a tag written <SCRIPT>, with attributes, or closed as </script > is found the same way the browser finds it."""
+    def __init__(self): super().__init__(convert_charrefs=False); self.found, self._in = [], None
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and not dict(attrs).get("src"): self._in = []
+    def handle_data(self, data):
+        if self._in is not None: self._in.append(data)
+    def handle_endtag(self, tag):
+        if tag == "script" and self._in is not None: self.found.append("".join(self._in)); self._in = None
+def inline_scripts(page):
+    p = _InlineScripts(); p.feed(page); p.close(); return [m for m in p.found if m.strip()]
+
+TURNSTILE = "https://challenges.cloudflare.com"   # Cloudflare Turnstile (CAPTCHA), allowed only when a site key is set (11 Nov 2026)
+def csp_meta(page, supabase_url, captcha=False):
     sb = supabase_url.rstrip("/")
-    hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(m.encode("utf-8")).digest()).decode()
-                      for m in re.findall(r"<script>(.*?)</script>", page, flags=re.S))
-    pol = ["default-src 'self'", ("script-src 'self' " + hashes).strip(), "style-src 'self' 'unsafe-inline'",
+    hashes = " ".join("'sha256-%s'" % base64.b64encode(hashlib.sha256(m.encode("utf-8")).digest()).decode() for m in inline_scripts(page))
+    pol = ["default-src 'self'", ("script-src 'self' " + hashes + (" " + TURNSTILE if captcha else "")).strip(), "style-src 'self' 'unsafe-inline'",
            "img-src 'self' data: blob:" + (" " + sb if sb else ""), "font-src 'self'", "media-src 'self'",
            "connect-src 'self'" + (" %s %s" % (sb, sb.replace("https://", "wss://").replace("http://", "ws://")) if sb else "") + " https://vpic.nhtsa.dot.gov",
-           "object-src 'none'", "base-uri 'self'", "form-action 'self'"]
+           "object-src 'none'", "base-uri 'self'", "form-action 'self'"] + (["frame-src " + TURNSTILE] if captcha else [])
     return ('<meta http-equiv="Content-Security-Policy" content="%s">\n<meta name="referrer" content="strict-origin-when-cross-origin">' % "; ".join(pol))
 def esc(s): return html.escape(str(s), quote=True)
 
@@ -133,7 +146,7 @@ def build_site(out, base, cars, preview):
         p.parent.mkdir(parents=True, exist_ok=True)
         if rel.endswith(".html"):
             if '<meta charset="utf-8">' not in text: sys.exit(f"{rel}: no <meta charset> to put the security policy after")
-            text = text.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + csp_meta(text, "" if preview else site.get("supabaseUrl", "")), 1)
+            text = text.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + csp_meta(text, "" if preview else site.get("supabaseUrl", ""), captcha=bool(site.get("turnstileSiteKey")) and not preview), 1)
         p.write_text(text, encoding="utf-8")
 
     def page(content, meta, active, extra=None):
@@ -200,7 +213,7 @@ def build_site(out, base, cars, preview):
     out.mkdir(parents=True, exist_ok=True)
     (out / ".nojekyll").write_text("")
     # Settings the scripts read (a file, not an inline script, so the security policy needs no exception for it)
-    write("assets/config.js", "window.SAAZ=" + json.dumps({"build": BUILD_STAMP, "base": base, "supabaseUrl": "" if preview else site.get("supabaseUrl", ""), "supabaseAnonKey": "" if preview else site.get("supabaseAnonKey", ""), "whatsapp": site.get("whatsapp", "")}) + ";\n")
+    write("assets/config.js", "window.SAAZ=" + json.dumps({"build": BUILD_STAMP, "base": base, "supabaseUrl": "" if preview else site.get("supabaseUrl", ""), "supabaseAnonKey": "" if preview else site.get("supabaseAnonKey", ""), "whatsapp": site.get("whatsapp", ""), "turnstile": "" if preview else site.get("turnstileSiteKey", "")}) + ";\n")
     write("assets/saaz.css", "\n".join((SRC / "styles" / f).read_text(encoding="utf-8") for f in CSS_ORDER))
     for js in (SRC / "scripts").glob("*.js"):
         write(f"assets/{js.name}", js.read_text(encoding="utf-8"))
