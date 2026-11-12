@@ -1,12 +1,6 @@
-/* tokens.css: the only place sizes are set. Every other stylesheet uses these and nothing else.
-   tools/check_layout.py stops the build on any raw spacing, type or container value outside this file.
-   Brand: Saaz Automotive logo (17 Oct 2026). Colours moved from black to the slate palette on 23 Oct 2026.
-   Older colour names (--navy is now Saaz Black) are kept so nothing else had to change.
-   Silver (--accent) is for dark backgrounds only; on light backgrounds accents use --accent-ink (slate). */
+
 :root{
-  /* colour: slate palette (23 Oct 2026), replacing Saaz Black. Six base values: 06141B 11212D 253745 4A5C6A 9BA8AB CCD0CF.
-     Older names kept so nothing else had to change: --navy is the darkest slate. Light surfaces are tints of CCD0CF.
-     Contrast on white: ink 12.3, muted 6.9. On --navy: silver 12.0, muted-on-dark 7.6. */
+  
   --navy:#06141B; --navy-2:#11212D; --navy-deep:#06141B;
   --ink:#253745; --mut:#4A5C6A; --mut-on-dark:#9BA8AB;
   --soft:#F0F2F2; --line:#DCE1E1; --white:#FFFFFF;
@@ -16,19 +10,18 @@
   --warn:#A15C00; --warn-bg:#FFF1D6; --warn-ink:#7A4500;
   --bad:#B42318; --bad-bg:#FDE2E0; --bad-ink:#8A1C12;
   --info-bg:#E8EEF0; --grey-bg:#E3E7E7; --grey-ink:#253745;
-  --shade:6,20,27;   /* the darkest slate as r,g,b, for shadows and overlays: rgba(var(--shade),.2) */
-  /* type families (29 Oct 2026): Instrument Serif for titles (page, section, the car's own name), Instrument Sans for everything else.
-     Same type foundry, drawn to pair. Self-hosted in assets/fonts (SIL OFL), about 108 KB for all five files. */
+  --shade:6,20,27;   
+  
   --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --display:"Instrument Serif",Georgia,"Times New Roman",serif;
-  --ivory:#E9E3D8;   /* text on the dark hero: softer than white, so the car stays brighter than the words */
+  --ivory:#E9E3D8;   
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 
-  /* spacing scale: 4 8 12 16 24 32 48 64 96. Every margin, padding, gap and offset is one of these. */
+  
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:64px; --sp-9:96px;
 
-  /* type: size and line height in pairs. Every line height is a multiple of 4, so text sits on the spacing scale. */
-  --fs-2xs:10px; --lh-2xs:16px;  /* small tracked capitals only (field labels on the hero) */
+  
+  --fs-2xs:10px; --lh-2xs:16px;  
   --fs-xs:12px; --lh-xs:16px;
   --fs-sm:14px; --lh-sm:20px;
   --fs-md:16px; --lh-md:24px;
@@ -38,37 +31,37 @@
   --fs-3xl:32px; --lh-3xl:40px;
   --fs-4xl:40px; --lh-4xl:48px;
   --fs-5xl:56px; --lh-5xl:64px;
-  --fs-6xl:72px; --lh-6xl:72px;  /* page headlines on wide screens */
-  --fs-7xl:96px; --lh-7xl:96px;  /* the home headline on wide screens (approved 29 Oct 2026) */
-  --fs-micro:6px; --lh-micro:8px;  /* security microprint on the printed report only */
-  --fs-mark:96px; --lh-mark:96px;  /* VOID watermark across a report */
+  --fs-6xl:72px; --lh-6xl:72px;  
+  --fs-7xl:96px; --lh-7xl:96px;  
+  --fs-micro:6px; --lh-micro:8px;  
+  --fs-mark:96px; --lh-mark:96px;  
 
-  /* layout */
-  --container:1240px;            /* one content width, every page and section */
-  --gutter:var(--sp-4);          /* one page gutter: 16 on phones, 24 from 768 */
-  --cols:4;                      /* grid columns: 4 on phones, 12 from 768 */
-  --col-gap:var(--sp-4);         /* one grid gap: 16 on phones, 24 from 768 */
-  --section:var(--sp-7);         /* standard section padding: 48 on phones, 64 from 768 */
-  --section-compact:var(--sp-5); /* compact section padding: 24 on phones, 32 from 768 */
-  --header:64px;                 /* header height, every page */
-  --areabar:48px;                /* work-area bar height (Selling, Garage, Admin) */
-  --control:48px;                /* buttons and inputs: one height, also the touch target */
-  --control-sm:var(--control);   /* small controls in dense rows: 40 from 768; on phones every control is 48 (touch) */
-  --rail:240px;                  /* side menus (admin) */
-  --measure:680px;               /* longest line of running text */
-  --narrow:560px;                /* forms */
-  --card:208px;                  /* BA-0008: narrowest a listing card gets; the grid fits as many as the width allows */
-  --doc:820px;                   /* documents (the inspection report) and wide forms */
+  
+  --container:1240px;            
+  --gutter:var(--sp-4);          
+  --cols:4;                      
+  --col-gap:var(--sp-4);         
+  --section:var(--sp-7);         
+  --section-compact:var(--sp-5); 
+  --header:64px;                 
+  --areabar:48px;                
+  --control:48px;                
+  --control-sm:var(--control);   
+  --rail:240px;                  
+  --measure:680px;               
+  --narrow:560px;                
+  --card:208px;                  
+  --doc:820px;                   
   --radius:12px; --radius-sm:8px; --radius-pill:999px;
-  /* links (7 Nov 2026): the underline that draws under a title link, and the fade that brightens other links */
+  
   --link-draw:340ms; --link-ease:cubic-bezier(.65,0,.35,1); --link-fade:200ms; --link-line:1px;
 }
 @media (min-width:768px){
   :root{ --gutter:var(--sp-5); --cols:12; --col-gap:var(--sp-5); --section:var(--sp-8); --section-compact:var(--sp-6); --control-sm:40px; }
 }
 
-/* base.css: reset, type, the container, the 12/4 column grid, sections. Values come from tokens.css only. */
-/* fonts: swap, so text shows at once in the fallback and changes when the file arrives (slow data) */
+
+
 @font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-500-normal.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans-latin-600-normal.woff2) format("woff2");font-weight:600 900;font-display:swap}
@@ -78,7 +71,7 @@
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:var(--sp-4)}
 @media(min-width:1024px){html{scroll-padding-top:calc(var(--header) + var(--sp-4))}}
 body{font-family:var(--font);-webkit-font-smoothing:antialiased;color:var(--ink);background:var(--white);font-size:var(--fs-md);line-height:var(--lh-md);overflow-wrap:break-word;overflow-x:hidden}
-/* Long unbroken values (VINs, emails, references) wrap inside their box */
+
 .specs>div,.specs dt,.specs dd,.features>div,.steps>li,.split>*,.car-name,.car-meta,.car-price,.insp-card,.vinresult *{min-width:0;overflow-wrap:anywhere}
 a{color:inherit}
 img{max-width:100%;display:block}
@@ -87,21 +80,21 @@ svg{display:block}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* the container: one width and one gutter for every section of every page */
+
 .wrap{width:100%;max-width:calc(var(--container) + 2 * var(--gutter));margin-inline:auto;padding-left:max(var(--gutter),env(safe-area-inset-left,0px));padding-right:max(var(--gutter),env(safe-area-inset-right,0px))}
 
-/* the grid: 4 columns on phones, 12 from 768. Children say how many columns they span. */
+
 .grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--col-gap)}
 .grid>*{grid-column:1/-1;min-width:0}
 
-/* sections: two paddings only */
+
 .band{padding-block:var(--section)}
 .band.compact{padding-block:var(--section-compact)}
 .band.soft{background:var(--soft)}
 .band.white{background:var(--white)}
 .band.dark{background:var(--navy);color:var(--white)}
 
-/* type: each size uses its own line height from the scale */
+
 h1{font-family:var(--display);font-size:var(--fs-3xl);line-height:var(--lh-3xl);letter-spacing:-.3px;font-weight:400;color:var(--navy);text-wrap:balance}
 h2{font-family:var(--display);font-size:var(--fs-3xl);line-height:var(--lh-3xl);letter-spacing:-.2px;font-weight:400;color:var(--navy);text-wrap:balance}
 h3{font-size:var(--fs-lg);line-height:var(--lh-lg);color:var(--navy)}
@@ -121,21 +114,21 @@ h3{font-size:var(--fs-lg);line-height:var(--lh-lg);color:var(--navy)}
   h2{font-size:var(--fs-4xl);line-height:var(--lh-4xl)}
 }
 
-/* the one section heading: title, optional line under it, optional link at the right edge */
+
 .sechead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--sp-2) var(--sp-4);margin-bottom:var(--sp-5)}
 .sechead h2{margin:0}
 .sechead p{flex-basis:100%;color:var(--mut);margin:0}
 .sechead .btn.text{font-weight:700}
 
-/* ---------- Polish (23 Oct 2026, from make-interfaces-feel-better and web-animation-design) ---------- */
+
 body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-h1,h2,h3{text-wrap:balance;overflow-wrap:anywhere}  /* long unbroken values (a 40-character model name) wrap instead of widening the page */
+h1,h2,h3{text-wrap:balance;overflow-wrap:anywhere}  
 p,li,dd{text-wrap:pretty}
-/* prices and counts don't jiggle as they change */
+
 .car-price,.stats b,.rkpis b,.upbar b,.price,.money,.demand{font-variant-numeric:tabular-nums}
 
-/* layout.css: the one header and the one footer. Every page, static or app, uses this markup. */
-/* The header stays in view from 1024 (one row). On phones and tablets it is two rows, so it scrolls away to leave the screen to the page. */
+
+
 .apphead{background:var(--navy);color:var(--white);position:relative;z-index:20}
 @media(min-width:1024px){.apphead{position:sticky;top:0}}
 .apphead .wrap{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-5)}
@@ -148,14 +141,14 @@ p,li,dd{text-wrap:pretty}
 .appnav a[aria-current],.appright>a[aria-current]{color:var(--white);box-shadow:inset 0 -2px 0 var(--white)}
 .appright{margin-left:auto;display:flex;align-items:center;gap:var(--sp-4);font-size:var(--fs-sm);line-height:var(--lh-sm);min-width:0;height:var(--header)}
 .appright .inbox b{display:inline-block;color:var(--white);font-weight:600;margin-left:var(--sp-1);font-size:var(--fs-xs);line-height:var(--lh-xs)}
-/* 29 Oct 2026: Sell a car is a link like the rest of the bar, in white so sellers find it. No pill: nothing else in the bar is a box. */
+
 .appright>a.sellbtn{color:var(--white);font-weight:500}
 .acct{position:relative}
-.acct summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-1);height:var(--control-sm);color:var(--white);padding:0}  /* 29 Oct 2026: no outline round the account menu; the initials circle is enough */
+.acct summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--sp-1);height:var(--control-sm);color:var(--white);padding:0}  
 .acct summary::-webkit-details-marker{display:none}
 .acct .av{display:grid;place-items:center;width:var(--sp-6);height:var(--sp-6);border-radius:var(--radius-pill);background:var(--navy-2);font-weight:700;font-size:var(--fs-xs);line-height:var(--lh-xs)}
 .acctmenu{position:absolute;right:0;top:calc((var(--header) + var(--control-sm)) / 2);width:260px;background:var(--navy);color:var(--mut-on-dark);padding:var(--sp-2) var(--sp-4) var(--sp-4);display:grid;z-index:30}
-/* 7 Nov 2026 (James): the account menu is the header carried down, not a white card: same navy, square, no border or shadow; its items are plain text that brightens */
+
 .acctmenu .who{margin:var(--sp-1) 0 var(--sp-2);display:grid;overflow-wrap:anywhere}
 .acctmenu .who b{color:var(--white)}
 .acctmenu .mh{font-size:var(--fs-2xs);line-height:var(--lh-2xs);text-transform:uppercase;letter-spacing:.14em;color:var(--mut-on-dark);font-weight:500;padding-top:var(--sp-2)}
@@ -176,7 +169,7 @@ p,li,dd{text-wrap:pretty}
 }
 @media(min-width:1024px){.appnav{order:0;width:auto}}
 
-/* work-area bar (Selling, Garage, Admin): under the header, same container */
+
 .areabar{background:var(--ice);border-bottom:1px solid var(--accent)}
 .areabar .wrap{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--sp-5);min-height:var(--areabar)}
 .areabar .back{display:flex;align-items:center;min-height:var(--areabar);color:var(--accent-ink);text-decoration:none;font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:600}
@@ -187,15 +180,15 @@ p,li,dd{text-wrap:pretty}
 .areabar nav a[aria-current]{color:var(--navy);box-shadow:inset 0 -3px 0 var(--navy)}
 @media(min-width:1024px){.areabar{position:sticky;top:var(--header);z-index:15}}
 
-/* breadcrumb */
+
 .crumbs{display:flex;flex-wrap:wrap;gap:var(--sp-2);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut);margin-bottom:var(--sp-4)}
 .crumbs a{color:var(--mut)}
 .phero .crumbs,.phero .crumbs a{color:var(--mut-on-dark)}
 
-/* the one footer */
-/* 7 Nov 2026 (James): the footer is white on black, like the header: it closes every page the way the header opens it */
+
+
 .site-footer{background:var(--navy);padding-block:var(--section) var(--section-compact);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut-on-dark)}
-/* a page that ends on a dark section keeps a strip of page between it and the dark footer, so the two never run together */
+
 main:has(> section:last-child:is(.band.dark,.phero,.hero)) + .site-footer{margin-top:var(--section-compact)}
 .foot-grid{row-gap:var(--sp-6)}
 .foot-grid>div{grid-column:span 2}
@@ -209,23 +202,20 @@ main:has(> section:last-child:is(.band.dark,.phero,.hero)) + .site-footer{margin
 @media(min-width:1024px){.foot-grid a{min-height:var(--sp-6)}}
 @media(max-width:767px){.foot-grid a{min-height:var(--control)}}
 
-/* components.css: reusable pieces used across pages */
 
-/* ---------- the one button set (29 Oct 2026, approved): primary (.btn) is a solid navy bar with square corners;
-   secondary (.btn.ghost) and text (.btn.text) are the same text link: a hairline underline, an arrow when it goes somewhere.
-   On dark sections and pictures there are no solid bars: every action is the text link, in ivory.
-   Sizes are modifiers: .small (dense rows), .wide (full width). Every button and input in a row shares one height. */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-4);min-height:var(--control);max-width:100%;padding:var(--sp-2) var(--sp-5);text-align:center;border:1px solid var(--navy);border-radius:2px;background:var(--navy);color:var(--white);font:inherit;font-size:var(--fs-md);line-height:var(--lh-md);font-weight:500;text-decoration:none;cursor:pointer}  /* a long label wraps and the button grows; one line is always exactly --control */
+
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-4);min-height:var(--control);max-width:100%;padding:var(--sp-2) var(--sp-5);text-align:center;border:1px solid var(--navy);border-radius:2px;background:var(--navy);color:var(--white);font:inherit;font-size:var(--fs-md);line-height:var(--lh-md);font-weight:500;text-decoration:none;cursor:pointer}  
 .btn:hover{background:var(--navy-2)}
 .btn{transition-property:background-color,border-color,color,transform;transition-duration:150ms,150ms,150ms,100ms;transition-timing-function:ease,ease,ease,cubic-bezier(0.165,0.84,0.44,1)}
-.btn:active:not(:disabled){transform:scale(.98)}  /* a press you can feel */
+.btn:active:not(:disabled){transform:scale(.98)}  
 @media(prefers-reduced-motion:reduce){.btn{transition-property:background-color,border-color,color}.btn:active:not(:disabled){transform:none}}
 .btn.ghost,.btn.text,.btn.go{background:none;border:0;border-radius:0;color:var(--navy);padding:0;min-height:var(--control);font-weight:500;text-decoration:none;box-shadow:inset 0 -1px 0 currentColor;justify-content:flex-start}
-button.btn.ghost:hover,button.btn.text:hover,button.btn.go:hover{background:none;box-shadow:inset 0 -2px 0 currentColor}   /* buttons keep their hairline; links: links.css */
+button.btn.ghost:hover,button.btn.text:hover,button.btn.go:hover{background:none;box-shadow:inset 0 -2px 0 currentColor}   
 .btn.ghost.wide,.btn.text.wide{width:auto}
-/* (the text link is defined with .btn.ghost above) */
 
-/* 29 Oct 2026: the one text link. Underlined with a hairline; a link that takes you somewhere ends in the arrow (from the quick search). */
+
+
 a.btn::after,.btn.go::after{content:"";width:var(--sp-3);height:var(--sp-3);flex:none;background:currentColor;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 5v7H5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 5v7H5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat}
@@ -234,20 +224,19 @@ a.btn::after,.btn.go::after{content:"";width:var(--sp-3);height:var(--sp-3);flex
 .btn.small{min-height:var(--control-sm);padding:var(--sp-2) var(--sp-4);font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .btn.wide{width:100%}
 .btn:disabled,.btn[aria-disabled=true]{background:var(--line);border-color:var(--line);color:var(--mut);cursor:not-allowed}
-/* on dark backgrounds: see the text link rule above */
+
 
 
 .soon{display:inline-flex;align-items:center;min-height:var(--control-sm);color:var(--mut-on-dark);font-size:var(--fs-2xs);line-height:var(--lh-2xs);font-weight:500;letter-spacing:.16em;text-transform:uppercase}
 
-/* ---------- the one input: text, number, email, select, textarea ---------- */
-/* labels: form questions in sentence case (they can be long); search and filter fields use small capitals (cars.css, pages.css) */
+
+
 label{display:grid;gap:var(--sp-1);font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:500;color:var(--mut)}
 label.inline{display:flex;gap:var(--sp-3);align-items:center;min-height:var(--control);font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink)}
-/* 29 Oct 2026 (approved): the one input is its value over one hairline, no box. Textareas keep a hairline frame (several lines need an edge). */
+
 input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{height:var(--control);width:100%;min-width:0;padding:0;border:0;border-bottom:1px solid var(--field);border-radius:0;background:transparent;color:var(--ink);font:inherit;font-size:var(--fs-md);line-height:var(--lh-md);font-weight:500;letter-spacing:0;text-transform:none}
 input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,select:focus,textarea:focus{border-color:var(--navy)}
-/* BA-0009 (25 Oct 2026): dropdowns drawn the same on every browser. The browser's own arrow is replaced by one chevron
-   with room of its own, so neither the text nor the arrow presses against the border; long choices end in an ellipsis. */
+
 select{-webkit-appearance:none;appearance:none;padding-right:var(--sp-6);text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%234A5C6A' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 0 center;background-size:var(--sp-3) var(--sp-3)}
@@ -261,8 +250,8 @@ fieldset{border:0;padding:0;margin:0}
 legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bottom:var(--sp-2)}
 .err{color:var(--bad);font-weight:600;min-height:var(--lh-md)}
 
-/* one-field form (VIN check, verify code): input and button side by side, one height */
-.check{display:flex;align-items:end;gap:var(--sp-5);max-width:var(--narrow)}  /* 30 Oct 2026: the field over a hairline and the arrow link, like the home search */
+
+.check{display:flex;align-items:end;gap:var(--sp-5);max-width:var(--narrow)}  
 .check label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .check input:not([type=checkbox]){flex:1;letter-spacing:.5px}
 .check button{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--control);border:0;border-radius:0;padding:0;font:inherit;font-weight:500;background:none;color:var(--navy);white-space:nowrap;cursor:pointer;box-shadow:inset 0 -1px 0 currentColor}
@@ -271,8 +260,7 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .check.light{margin-top:var(--sp-5)}
 .checknote{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut-on-dark);margin-top:var(--sp-3)}
 
-/* ---------- the one badge: a short label in a pill. Colour is the only variant. ----------
-   .chip (statuses), .car-tag (on a photo), .src, .result, .lvl, .sample and .status are names for this one badge. */
+
 .badge,.chip,.car-tag,.src,.result,.lvl,.sample,.status{display:inline-flex;align-items:center;gap:var(--sp-1);padding:0;border-radius:0;background:none;color:var(--ink);font-size:var(--fs-2xs);line-height:var(--lh-2xs);font-weight:600;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;vertical-align:baseline;max-width:100%}
 .chip.s-accepted,.chip.s-live,.chip.s-agreed,.chip.s-certified,.chip.s-issued,.chip.s-active,.chip.s-pass,.chip.s-completed,.result.pass,.lvl.clear,.status.live{color:var(--ink)}
 .chip.s-conditional,.chip.s-awaiting_approval,.chip.s-in_play,.chip.s-review_booked,.chip.s-awaiting_review,.chip.s-reserved,.chip.s-negotiating,.chip.s-applied,.chip.s-invited,.chip.s-re_review_due,.lvl.attention,.sample{color:var(--warn-ink)}
@@ -281,13 +269,13 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .status:before{content:"";width:var(--sp-2);height:var(--sp-2);border-radius:50%;background:currentColor}
 .dark .status{background:var(--navy-2);color:var(--mut-on-dark)}
 
-/* icons */
+
 .icon{width:24px;height:24px;flex:none}
 .ico{width:52px;height:52px;border-radius:16px;background:var(--soft);display:grid;place-items:center;color:var(--navy);flex:none}
 .ico .icon{width:26px;height:26px}
 .dark .ico{background:rgba(255,255,255,.08);color:var(--white)}
 
-/* service index: one row per module, no card borders */
+
 .services{list-style:none;display:grid;margin-top:var(--sp-6);border-top:1px solid var(--line)}
 .services li{border-bottom:1px solid var(--line)}
 .services a{display:grid;grid-template-columns:52px 1fr;gap:var(--sp-4);align-items:center;padding-block:var(--sp-4);text-decoration:none}
@@ -303,7 +291,7 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
   .svc-go{display:block}
 }
 
-/* steps (29 Oct 2026, approved): the number in the title face, no circle and no connecting line; the same everywhere */
+
 .steps{list-style:none;display:grid;gap:var(--sp-6);margin-top:var(--sp-6)}
 .steps li{display:grid;grid-template-columns:var(--sp-7) 1fr;column-gap:var(--sp-3);align-content:start}
 .steps .n{grid-row:span 3;font-family:var(--display);font-weight:400;font-size:var(--fs-3xl);line-height:var(--lh-3xl);color:var(--field)}
@@ -313,14 +301,14 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .steps span:not(.n){color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .dark .steps span:not(.n){color:var(--mut-on-dark)}
 @media(min-width:768px){.steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--col-gap)}}
-/* tick list */
+
 .ticks{list-style:none;display:grid;gap:var(--sp-3);margin-top:var(--sp-5)}
 .ticks li{display:grid;grid-template-columns:24px 1fr;gap:var(--sp-3);align-items:start}
 .ticks .icon{color:var(--accent-ink);width:22px;height:22px;margin-top:var(--sp-1)}
 .dark .ticks .icon{color:var(--accent)}
 .dark .ticks li{color:#EDEEF0}
 
-/* feature grid: icon + title + line, no boxes */
+
 .features{display:grid;gap:var(--sp-5);margin-top:var(--sp-6)}
 .features>div{display:grid;grid-template-columns:28px 1fr;gap:var(--sp-3)}
 .features .icon{color:var(--navy)}
@@ -329,14 +317,14 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 @media(min-width:768px){.features{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-6) var(--col-gap)}}
 @media(min-width:1024px){.features.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
-/* coverage tiles */
+
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--col-gap);margin-top:var(--sp-6)}
 .tiles div{border-top:1px solid var(--line);padding:var(--sp-4) 0 0;display:grid;gap:var(--sp-3)}
 .tiles .icon{color:var(--navy)}
 .tiles b{font-size:var(--fs-md);color:var(--navy);line-height:var(--lh-md)}
 @media(min-width:768px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
-/* comparison table */
+
 .cmpwrap{overflow-x:auto;margin-top:var(--sp-6)}
 .cmp{border-collapse:collapse;width:100%;min-width:var(--narrow);font-size:var(--fs-md);line-height:var(--lh-md)}
 .cmp th,.cmp td{text-align:left;padding:var(--sp-4) var(--sp-3);border-bottom:1px solid var(--line);vertical-align:top}
@@ -345,7 +333,7 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .cmp td.us{background:#EEF3FA;font-weight:600;color:var(--navy)}
 .cmp tbody th{font-weight:600}
 
-/* FAQ */
+
 .faq{margin-top:var(--sp-5);border-top:1px solid var(--line)}
 .faq details{border-bottom:1px solid var(--line)}
 .faq summary{cursor:pointer;list-style:none;padding:var(--sp-4) var(--sp-6) var(--sp-4) 0;font-weight:700;color:var(--navy);font-size:var(--fs-lg);position:relative;line-height:var(--lh-lg)}
@@ -355,7 +343,7 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .faq p{padding:0 0 var(--sp-4);color:var(--mut);max-width:var(--measure)}
 .faq-group+.faq-group{margin-top:var(--sp-7)}
 
-/* timeline */
+
 .road{display:grid;margin-top:var(--sp-6)}
 .stop{display:grid;grid-template-columns:24px 1fr;gap:var(--sp-4);padding-bottom:var(--sp-6);position:relative}
 .stop:before{content:"";position:absolute;left:var(--sp-3);top:var(--sp-5);bottom:0;width:2px;background:var(--line)}
@@ -367,38 +355,38 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .stop span{color:var(--mut);font-size:var(--fs-md);line-height:var(--lh-md)}
 @media(min-width:768px){.road{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--col-gap)}.stop{grid-template-columns:1fr;gap:var(--sp-4);padding-bottom:0}.stop:before{left:var(--sp-6);right:calc(-1*var(--sp-5));top:var(--sp-3);bottom:auto;width:auto;height:2px}}
 
-/* empty state: shown where real data will appear */
-/* 29 Oct 2026: an empty state is words under a hairline, not a dashed box */
+
+
 .empty{border-top:1px solid var(--line);padding:var(--sp-5) 0 0;display:grid;gap:var(--sp-2);justify-items:start;margin-top:var(--sp-6)}
 .empty b{color:var(--navy);font-size:var(--fs-lg);line-height:var(--lh-lg)}
 .empty span{color:var(--mut)}
 .facets{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-5)}
 .facets span{padding:var(--sp-2) 0;font-size:var(--fs-sm);color:var(--mut);line-height:var(--lh-sm)}
 
-/* fixed design image slot */
+
 .figure{border-radius:20px;overflow:hidden;aspect-ratio:4/3;background:var(--navy-2);max-width:100%}
 .figure img{width:100%;height:100%;object-fit:cover}
 
-/* depends-on list in module pages */
+
 .depends{list-style:none;display:grid;gap:var(--sp-2);margin-top:var(--sp-4)}
 .depends li{display:flex;gap:var(--sp-3);align-items:baseline;color:var(--mut)}
 .depends li:before{content:"";width:8px;height:8px;border-radius:50%;border:2px solid var(--mut);flex:none;transform:translateY(-1px)}
-.split{display:grid;gap:var(--sp-7) var(--col-gap);grid-template-columns:minmax(0,1fr)}   /* one column on phones; 6 + 6 from 1024 */
-@media(min-width:1024px){.split{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}  /* 6 + 6 columns */
+.split{display:grid;gap:var(--sp-7) var(--col-gap);grid-template-columns:minmax(0,1fr)}   
+@media(min-width:1024px){.split{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}  
 .chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4)}
 .chips span{padding:var(--sp-1) 0;font-size:var(--fs-sm);color:var(--navy);font-weight:600;line-height:var(--lh-sm)}
 .services.single{grid-template-columns:1fr;margin-top:var(--sp-2)}
 .services.single li:nth-child(2){border-top:0}
 .band.closing{border-top:1px solid var(--line)}
 .figure img{max-width:100%}
-/* keep long words from widening grids on narrow phones */
-.services{grid-template-columns:minmax(0,1fr)}   /* 8 Nov 2026: .split was listed here too, which undid its 6 + 6 columns on every screen (Sell a car showed one column) */
+
+.services{grid-template-columns:minmax(0,1fr)}   
 .services a{grid-template-columns:52px minmax(0,1fr)}
 .services a>span,.split>*{min-width:0;overflow-wrap:anywhere}
 @media(min-width:768px){.services{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.services.single{grid-template-columns:minmax(0,1fr)}.services a{grid-template-columns:52px minmax(0,1fr) 24px}}
 
-/* VIN decoder */
-.check button:disabled{opacity:.5;cursor:not-allowed}  /* 30 Oct 2026: the look-up action is the arrow link; disabled until a code is typed */
+
+.check button:disabled{opacity:.5;cursor:not-allowed}  
 .vinresult{margin-top:var(--sp-5);max-width:var(--measure)}
 .vin-msg{border-left:2px solid var(--line);padding:var(--sp-2) var(--sp-4);display:grid;gap:var(--sp-1)}
 .vin-msg b{color:var(--navy)}
@@ -410,7 +398,7 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .vinresult .specs{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 
 
-/* page parts that replaced inline styles */
+
 .actions{display:flex;flex-wrap:wrap;gap:var(--sp-3);margin-top:var(--sp-5)}
 .faq.flush{margin-top:0}
 .steps.one{grid-template-columns:minmax(0,1fr);max-width:var(--measure)}
@@ -420,16 +408,13 @@ legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bo
 .measure-wrap>*{max-width:var(--measure)}
 .phero h1{margin-top:var(--sp-4)}
 
-/* 7 Nov 2026 (James): dropdowns on mouse screens. At rest a dropdown is just its words: the arrow appears when the pointer
-   reaches it (or it has keyboard focus) and turns up while the list is open. The list is plain text on the page itself:
-   no card, no border, no shadow, no lines between choices. A choice brightens under the pointer; the chosen one is
-   underlined. Phones and tablets keep their own picker and the arrow stays visible there (nothing depends on hover). */
+
 :is(select,.homesearch select)[aria-haspopup]{background-size:0 var(--sp-3);transition:background-size var(--link-fade) ease-out,border-color var(--link-fade) ease-out}
 :is(select,.homesearch select)[aria-haspopup]:is(:hover,:focus-visible,[aria-expanded=true]){background-size:var(--sp-3) var(--sp-3)}
 select[aria-haspopup][aria-expanded=true]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 10l4-4 4 4' fill='none' stroke='%234A5C6A' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 .homesearch select[aria-haspopup][aria-expanded=true]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M4 10l4-4 4 4' fill='none' stroke='%23E9E3D8' stroke-opacity='.6' stroke-width='1.25' stroke-linecap='round'/%3E%3C/svg%3E")}
 label:has(>.dd){position:relative}
-/* the list: words on the page's own colour (set from the page by app-public.js), so it reads as text, not a box */
+
 .dd{position:absolute;left:0;right:0;top:100%;z-index:30;padding:var(--sp-2) 0 var(--sp-3);list-style:none;max-height:calc(var(--control) * 7);overflow:auto;overscroll-behavior:contain;
   background:var(--soft);font-size:var(--fs-md);line-height:var(--lh-md);font-weight:400;letter-spacing:0;text-transform:none;color:var(--mut);animation:ddin var(--link-fade) ease-out}
 @keyframes ddin{from{opacity:0;transform:translateY(calc(var(--sp-1) * -1))}to{opacity:1;transform:none}}
@@ -443,7 +428,7 @@ label:has(>.dd){position:relative}
 .hero .dd li.act,.hero .dd li[aria-selected=true]{color:var(--ivory)}
 @media(prefers-reduced-motion:reduce){.dd{animation:none}.dd li span,select[aria-haspopup]{transition:none}}
 
-/* BA-0017 (rebuilt 7 Nov 2026): the On/Off switch beside a page heading. It says its state in words too (not colour alone). */
+
 .switch{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--control-sm);padding:0;border:0;background:none;color:var(--ink);font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:600;cursor:pointer}
 .switch-track{position:relative;width:var(--sp-7);height:var(--sp-5);border-radius:var(--radius-pill);background:var(--line);transition:background-color var(--link-fade) ease-out}
 .switch-track::after{content:"";position:absolute;top:var(--sp-1);left:var(--sp-1);width:calc(var(--sp-5) - var(--sp-2));height:calc(var(--sp-5) - var(--sp-2));border-radius:50%;background:var(--white);box-shadow:0 1px 2px rgba(var(--shade),.3);transition:transform var(--link-draw) var(--link-ease)}
@@ -454,7 +439,7 @@ label:has(>.dd){position:relative}
 .switch:disabled{cursor:wait;opacity:.6}
 @media(prefers-reduced-motion:reduce){.switch-track,.switch-track::after{transition:none}}
 
-/* pages.css: page heroes. One dark band with the headline; on the home page the search sits directly under it. */
+
 .hero,.phero{background:var(--navy);color:var(--white)}
 .hero{padding-block:var(--section)}
 .phero{padding-block:var(--section-compact) var(--section)}
@@ -470,7 +455,7 @@ label:has(>.dd){position:relative}
 .phero .meta{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-5);color:var(--mut-on-dark);font-size:var(--fs-sm);line-height:var(--lh-sm);margin-top:var(--sp-4)}
 .phero .meta b{color:var(--white);font-weight:600}
 .paths{display:flex;flex-wrap:wrap;gap:0 var(--sp-5);margin-top:var(--sp-5)}
-/* 29 Oct 2026: shortcuts are text links with the arrow, like the home quick search */
+
 .paths a{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:var(--control);color:var(--ivory);text-decoration:none;font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:500}
 .paths a::after{content:"";width:var(--sp-3);height:var(--sp-3);background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 5v7H5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 5v7H5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center/contain no-repeat}
 .hero-car{width:100%;height:auto}
@@ -491,10 +476,9 @@ label:has(>.dd){position:relative}
   .hero .wrap>.hero-art,.phero .wrap.has-figure>:last-child{grid-column:7/span 6}
 }
 
-/* home search: directly under the headline. Fields and the button share one height and one row. */
+
 .homesearch{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));column-gap:var(--col-gap);align-items:end;margin-top:var(--sp-6);color:var(--ivory)}
-/* 29 Oct 2026: no white panel. The search sits on the picture: each field is its label and its value over one hairline,
-   the value in ivory (softer than white), the action is the same arrow link as the quick searches. Chosen from 100 rendered versions. */
+
 .homesearch>*{grid-column:1/-1;min-width:0}
 .homesearch label{gap:0;padding-top:var(--sp-3);box-shadow:inset 0 -1px 0 rgba(255,255,255,.22);font-size:var(--fs-2xs);line-height:var(--lh-2xs);font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.55)}
 .homesearch label:focus-within{box-shadow:inset 0 -1px 0 rgba(255,255,255,.7)}
@@ -507,12 +491,12 @@ label:has(>.dd){position:relative}
 .homesearch .btn.go{justify-self:start;margin-top:var(--sp-4);background:none;border:0;border-radius:0;padding:0;color:var(--white);font-weight:500;box-shadow:inset 0 -1px 0 rgba(255,255,255,.6)}
 .homesearch .btn.go:hover{box-shadow:inset 0 -2px 0 var(--white)}
 @media(min-width:768px){.homesearch>*{grid-column:span 3}.homesearch .btn.go{margin-top:0;justify-self:end}}
-/* quick searches: real shortcuts into the same filters, only ones that return cars */
+
 .quick{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-5);margin-top:var(--sp-4)}
 .quick>span{font-size:var(--fs-2xs);line-height:var(--lh-2xs);font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.55)}
 .quick .btn.text{font-size:var(--fs-sm);line-height:var(--lh-sm)}
 
-/* one trust section: three points on the grid */
+
 .trust{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--sp-6) var(--col-gap)}
 .trust>div{grid-column:1/-1;display:grid;gap:var(--sp-2);align-content:start}
 @media(min-width:768px){.trust>div{grid-column:span 4}}
@@ -521,9 +505,7 @@ label:has(>.dd){position:relative}
 .trust .btn.text{justify-self:start}
 
 
-/* ---------- 29 Oct 2026 (approved): the home hero is Saaz's own car photo ----------
-   Phones: the photo has its own space at the top and the words start where it fades, so nothing covers the car.
-   From 768 px: the photo fills the section; the words sit on the darker lower left, the car stays clear. */
+
 .hero.photo{position:relative;isolation:isolate;padding-block:0;overflow:hidden}
 .hero.photo .hero-bg{position:relative;z-index:-1}
 .hero.photo .hero-bg img{width:100%;height:auto;display:block}
@@ -539,38 +521,40 @@ label:has(>.dd){position:relative}
   .hero.photo .display{font-size:var(--fs-7xl);line-height:var(--lh-7xl)}
 }
 
-/* ---------- the story section: one photo that shows what the words say ---------- */
+
 .story .wrap{display:grid;gap:var(--sp-6)}
 .story-pic{margin:0;border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3;background:var(--navy)}
 .story-pic img{width:100%;height:100%;object-fit:cover}
 .story h2 i{font-style:italic}
 .story .steps{margin-bottom:var(--sp-5)}
 @media(min-width:1024px){.story .wrap{grid-template-columns:repeat(12,minmax(0,1fr));align-items:center;column-gap:var(--col-gap)}.story-pic{grid-column:1/span 7}.story .wrap>div{grid-column:9/span 4}}
-.paths-light{display:flex;flex-wrap:wrap;gap:0 var(--sp-5)}  /* two text links side by side (home story section) */
+.paths-light{display:flex;flex-wrap:wrap;gap:0 var(--sp-5)}  
 
-/* cars.css: the one car card, the results page and the listing page.
-   Result colours are for inspection results only: pass green, attention amber, note grey. */
+
+@media(max-width:767px){
+  .hero.photo .hero-bg img{aspect-ratio:2/1;object-fit:cover;object-position:center 40%}
+  .homesearch{margin-top:var(--sp-5)}
+  .hero.photo .wrap{padding-bottom:var(--section-compact)}
+  .homesearch>*{grid-column:span 2}
+  .homesearch .btn.go{margin-top:0}
+}
+
+
 :root{--pass-bg:var(--good-bg);--att:var(--warn);--att-bg:var(--warn-bg);--fail:var(--bad)}
 
-/* ---------- the one card ----------
-   Same parts in the same order everywhere (home, results, admin, /cars/): photo 4:3, the inspection line, price, name, specs.
-   29 Oct 2026 (approved, 216 versions compared): the inspection line and price have fixed heights, so prices line up across a row;
-   the name comes after the price and may take two lines, so no card holds an empty line for a short name. */
+
 .cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--card),100%),1fr));gap:var(--sp-5) var(--col-gap)}
-/* BA-0008 (25 Oct 2026): fluid grid. The width decides the column count (1 on phones, 3 at 768, 5 at 1280 on the full page);
-   auto-fill keeps empty tracks, so a short list never stretches its cards. */
+
 .car{display:flex;flex-direction:column;text-decoration:none;color:inherit;min-width:0}
 .car-photo{position:relative;aspect-ratio:4/3;border-radius:var(--radius);overflow:hidden;background:linear-gradient(160deg,var(--accent-ink),var(--navy));display:grid;place-items:center;color:var(--mut-on-dark)}
-/* BA-0008 root cause: the photo's height:100% didn't resolve inside the grid frame, so a photo taller than 4:3 was drawn at its
-   full height from the top and the frame cut off its bottom (the tyres). Pinned to the frame, object-fit now does the framing. */
+
 .car-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-/* BA-0008: a photo whose shape is far from 4:3 (portrait, square, panorama) is shown whole, never cropped or stretched,
-   over a soft blurred copy of itself so every frame is filled the same way. Set per photo by fitPhoto in app-public.js. */
+
 .car-photo.whole img{object-fit:contain}
 .car-photo.whole:before{content:"";position:absolute;inset:0;background:var(--bg) center/cover no-repeat;filter:blur(16px) brightness(.75);transform:scale(1.15)}
 .car-photo .ph{width:72%;height:auto;aspect-ratio:600/240}
 .car-photo .phl{position:absolute;bottom:var(--sp-3);right:var(--sp-3);font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--mut-on-dark)}
-/* a stage or Reserved on the photo (admin stage, BA-0003): small capitals on a white tag with square corners */
+
 .car-photo .car-tag{position:absolute;top:var(--sp-3);left:var(--sp-3);background:var(--white);color:var(--ink);padding:var(--sp-1) var(--sp-2);border-radius:2px}
 .car-photo .car-tag.right{left:auto;right:var(--sp-3)}
 .car-photo .car-tag.priv{color:var(--warn-ink)}
@@ -585,7 +569,7 @@ label:has(>.dd){position:relative}
 .car-price b{font-size:var(--fs-lg);line-height:var(--lh-lg);font-weight:600;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap}
 .car-price small{color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .car:hover .car-photo{box-shadow:0 12px 28px rgba(var(--shade),.18)}
-/* BA-0001: on hover (mouse) or keyboard focus the card's photo comes forward and zooms slightly; the text stays as it is */
+
 .car .car-photo{transition:transform .2s ease,box-shadow .2s ease}
 .car .car-photo img{transition:transform .3s ease}
 @media (hover:hover){.car:hover .car-photo{transform:translateY(-4px)}.car:hover .car-photo img{transform:scale(1.05)}}
@@ -593,32 +577,30 @@ label:has(>.dd){position:relative}
 .car:focus-visible .car-photo img{transform:scale(1.05)}
 @media (prefers-reduced-motion:reduce){.car .car-photo,.car .car-photo img{transition:none}.car:hover .car-photo,.car:focus-visible .car-photo,.car:hover .car-photo img,.car:focus-visible .car-photo img{transform:none}}
 
-/* demand line elsewhere (listing panel) */
+
 .demand{display:flex;flex-wrap:wrap;gap:var(--sp-1) var(--sp-3);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut)}
 .demand b{color:var(--navy)}
 .demand .hot{color:var(--accent-ink);font-weight:700}
 
-/* ---------- results: page heading, one filter bar, the grid, paging ---------- */
+
 .filters{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--sp-3) var(--col-gap);align-items:end;margin-bottom:var(--sp-5)}
 .filters>*{grid-column:span 2;min-width:0}
 .filters>.btn,.filters>label.inline{grid-column:span 2}
 @media(min-width:768px){.filters>*{grid-column:span 3}.filters>.btn,.filters>label.inline{grid-column:span 2}}
 @media(min-width:1024px){.filters>*{grid-column:span 2}}
-/* BA-0009: a field with long choices (Admin, Cars: Status) gets a wider column, the price field gives up one, so the row still fits */
+
 .filters>.wide{grid-column:span 4}
 @media(min-width:768px){.filters>.wide{grid-column:span 4}.filters:has(>.wide)>label:has(input[name=max]){grid-column:span 2}}
-.filters label{font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.14em;text-transform:uppercase}  /* short filter labels: small capitals, like the home search */
+.filters label{font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.14em;text-transform:uppercase}  
 .count{color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm);margin-bottom:var(--sp-4)}
 .pager{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-2);margin-top:var(--sp-7)}
-/* 29 Oct 2026: pages are plain numbers; the current one is underlined (no circles) */
+
 .pager a,.pager span{display:inline-flex;align-items:center;justify-content:center;min-width:var(--control);height:var(--control);padding:0 var(--sp-2);color:var(--mut);text-decoration:none;font-weight:500}
 .pager a:hover{color:var(--navy)}
 .pager [aria-current]{color:var(--navy);box-shadow:inset 0 -2px 0 var(--navy)}
 .pager span.gap{min-width:0;box-shadow:none}
 
-/* ---------- the listing page ----------
-   Gallery, then specs and description (8 columns) beside a sticky price and contact panel (4 columns).
-   In the page the panel comes straight after the gallery, so on phones the price and contact follow the photos. */
+
 .listing{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:var(--sp-6) var(--col-gap);align-items:start}
 .listing>*{grid-column:1/-1;min-width:0}
 @media(min-width:1024px){
@@ -643,11 +625,11 @@ label:has(>.dd){position:relative}
 .car-title{font-size:var(--fs-3xl);line-height:var(--lh-3xl);color:var(--navy);letter-spacing:-.3px}
 .car-sub,.car-area{color:var(--mut)}
 .car-bigprice{font-size:var(--fs-3xl);line-height:var(--lh-3xl);font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
-.insp-card{border-left:2px solid var(--line);padding:var(--sp-2) 0 var(--sp-2) var(--sp-4);display:grid;gap:var(--sp-2)}  /* 30 Oct 2026: no grey box inside a section */
+.insp-card{border-left:2px solid var(--line);padding:var(--sp-2) 0 var(--sp-2) var(--sp-4);display:grid;gap:var(--sp-2)}  
 .insp-card>*{margin:0}
 .insp-head{display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap;font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut)}
 .insp-card .btn.text{justify-self:start;color:var(--navy)}
-.details{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-7)}  /* a long value wraps instead of widening the page */
+.details{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-7)}  
 .details h2{margin-bottom:var(--sp-4)}
 .specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--col-gap);border-top:1px solid var(--line)}
 @media(min-width:768px){.specs{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -660,14 +642,13 @@ label:has(>.dd){position:relative}
 .lvl.note{background:var(--grey-bg);color:var(--grey-ink)}
 .findings b{display:block;color:var(--navy)}
 .findings span{color:var(--mut)}
-/* in a row of fields the button keeps one line, like the fields beside it */
+
 .filters .btn,.homesearch .btn{white-space:nowrap}
-.filters .btn.go{justify-self:start}  /* searching is the arrow link, as on the home picture; solid bars are for offers and saving */
-/* a hairline inside every car photo so light photos don't melt into the page (23 Oct 2026) */
+.filters .btn.go{justify-self:start}  
+
 .car-photo:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(var(--shade),.08);pointer-events:none}
 
-/* 29 Oct 2026 (approved): on the car page the inspection is part of the price panel, under a hairline: the score large in the
-   title face, the verdict in words (colour only when it needs attention), the checks, who inspected it and when, the report link. */
+
 .buybox .insp-card{background:none;border-radius:0;padding:var(--sp-5) 0 0;border-top:1px solid var(--line);gap:var(--sp-2)}
 .insp-head{display:flex;align-items:baseline;gap:var(--sp-3)}
 .insp-score{color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
@@ -678,9 +659,9 @@ label:has(>.dd){position:relative}
 .insp-card p{color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .car-title{font-family:var(--display);font-weight:400}
 .btn.wide{justify-content:space-between}
-@media(min-width:768px) and (max-width:1023px){.filters>.btn.go{grid-column:span 3}}  /* the arrow link needs a little more room than a 2-column button at 768 */
+@media(min-width:768px) and (max-width:1023px){.filters>.btn.go{grid-column:span 3}}  
 
-/* Ask Saaz (part 28, 7 Nov 2026): one line to write in, then the conversation as plain text with the cars it found. No bubbles, no cards around the words. */
+
 .ask{margin-bottom:var(--sp-6)}
 .askbar{display:flex;gap:var(--sp-3);align-items:end}
 .askbar input{flex:1;min-width:0}
@@ -699,7 +680,7 @@ label:has(>.dd){position:relative}
 @keyframes askdot{0%,80%,100%{opacity:.2}40%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.ask-wait span{animation:none}}
 
-/* Explore cars (7 Nov 2026): body types and makes on one page. Plain words and line drawings, no boxes; links brighten. */
+
 .explore h3{font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:500;margin:var(--sp-5) 0 var(--sp-3)}
 .bodies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2) var(--col-gap)}
 @media(min-width:768px){.bodies{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -716,9 +697,7 @@ label:has(>.dd){position:relative}
 .explore a.body-type:hover,.explore a.make:hover{color:var(--navy)}
 .explore a.body-type:hover svg{stroke:var(--navy)}
 
-/* The story of a Saaz car (part 32, 9 Nov 2026). Three planes: the photo at the back, the part of the car in the middle,
-   the caption on top, overlapping the photo. No dots on the car: a hidden area under each part; the hint under the photo
-   says to move over (or tap) any part. The caption is the one dark surface; its link is the only thing in it to tap. */
+
 .gallery .main.cs-on{position:relative}
 .cs-areas{position:absolute;inset:0}
 .cs-area{position:absolute;border:0;padding:0;margin:0;background:transparent;border-radius:var(--radius-sm);cursor:help;transition:box-shadow .2s ease,background-color .2s ease}
@@ -735,24 +714,20 @@ label:has(>.dd){position:relative}
 .cs-film p{margin:0;max-width:var(--measure)}
 @media (prefers-reduced-motion:reduce){.cs-area{transition:none}}
 
-/* app.css: the marketplace app at /app/. Mobile first; everything scoped under .appbody so the public site is untouched. */
+
 .appbody{background:var(--soft);color:var(--ink);min-height:100vh}
 .appbody main{min-height:60vh}
 .appbody .pad{padding-block:var(--section-compact) var(--section)}
 .appbody h1{margin-bottom:var(--sp-2)}
 .appbody h3{font-size:var(--fs-md);line-height:var(--lh-md);margin:var(--sp-4) 0 var(--sp-2)}
-.appbody .pad section{border-top:1px solid var(--line);padding:var(--sp-5) 0 0;margin-top:var(--sp-6)}  /* 30 Oct 2026: approved rules on every page: no box where a hairline and a title do the job */
+.appbody .pad section{border-top:1px solid var(--line);padding:var(--sp-5) 0 0;margin-top:var(--sp-6)}  
 .appbody .pad section h2{font-size:var(--fs-2xl);line-height:var(--lh-2xl);margin-bottom:var(--sp-3)}
 .appbody .pad section section{border:0;padding:0}
 .appbody .lead{font-size:var(--fs-md);line-height:var(--lh-md);margin:0 0 var(--sp-4)}
 .appbody .loading{color:var(--mut)}
 .appbody .narrow{max-width:var(--narrow)}
 .appbody .narrow.wide{max-width:var(--doc)}
-/* 8 Nov 2026 (James: "how did we use the whole portion we have?"). Pages built round one form (sign in, create account,
-   passwords, Verify, Track, For you's start) used a 560 px column and left the rest of a laptop screen empty. They now use the
-   existing two-column .split (components.css, 6 + 6 columns, as on Sell a car): the form on the left (one left edge with the
-   logo), and beside it what helps at that moment: Saaz's own photo, what an account gives, or the answer to the look-up.
-   Phones: the form, then the text side; a photo-only side is not shown and its photo not loaded. */
+
 .split > .narrow{max-width:var(--narrow)}
 .split > .side{display:grid;gap:var(--sp-4);align-content:start}
 .split .side-pic{display:none;margin:0}
@@ -767,8 +742,7 @@ label:has(>.dd){position:relative}
   .appbody .narrow.acct-page{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--col-gap);align-items:start}
   .acct-page > h1,.acct-page > #acctmsg{grid-column:1/-1}
 }
-/* On Saaz now (9 Nov 2026): under Sign in, across the full width. Hairline above, three equal columns of 4 on a laptop, one after
-   another on a phone. Lists are plain lines with hairlines between: no cards, no panels, no pills (art direction). */
+
 .trustband{display:grid;gap:var(--sp-6) var(--col-gap);grid-template-columns:minmax(0,1fr);margin-top:var(--sp-8);padding-top:var(--sp-6);border-top:1px solid var(--line)}
 .trustband[hidden]{display:none}
 .trustband > div{display:grid;gap:var(--sp-3);align-content:start;min-width:0}
@@ -788,20 +762,20 @@ label:has(>.dd){position:relative}
 .appbody .mono{font-family:var(--mono)}
 .appbody small{color:var(--mut)}
 
-/* app page parts */
+
 .appbody .row{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;margin-top:var(--sp-4)}
 .appbody .stack{display:grid;gap:var(--sp-4)}
 .appbody .grid2{display:grid;gap:var(--sp-3)}
 @media(min-width:768px){.appbody .grid2{grid-template-columns:1fr 1fr}}
 .appbody .inlineform{display:flex;flex-wrap:wrap;gap:var(--sp-2);align-items:flex-end}
 .appbody .inlineform label{flex:1 1 200px}
-/* a button next to a field takes the field's height */
+
 .appbody .inlineform .btn,.chat .send .btn{min-height:var(--control)}
 .appbody .seg{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
 .appbody .seg legend{width:100%}
 .appbody .seg label{display:block}
 .appbody .seg input{position:absolute;opacity:0}
-.appbody .seg span{display:inline-flex;align-items:center;min-height:var(--control);padding:0 var(--sp-4);border:1px solid var(--field);border-radius:2px;background:none;cursor:pointer;font-weight:500;font-size:var(--fs-sm);line-height:var(--lh-sm);letter-spacing:0;text-transform:none;color:var(--ink)}  /* square options, like the one solid bar */
+.appbody .seg span{display:inline-flex;align-items:center;min-height:var(--control);padding:0 var(--sp-4);border:1px solid var(--field);border-radius:2px;background:none;cursor:pointer;font-weight:500;font-size:var(--fs-sm);line-height:var(--lh-sm);letter-spacing:0;text-transform:none;color:var(--ink)}  
 .appbody .seg input:checked+span{background:var(--navy);color:var(--white);border-color:var(--navy)}
 .appbody .seg input:focus-visible+span{outline:3px solid var(--focus)}
 .appbody .seg input:checked+span.m-pass{background:#1E7B45;border-color:#1E7B45}
@@ -809,8 +783,8 @@ label:has(>.dd){position:relative}
 .appbody .seg input:checked+span.m-fail{background:#B42318;border-color:#B42318}
 .appbody .checks2{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4)}
 
-/* boxes */
-.appbody .box{background:none;border-left:2px solid var(--line);border-radius:0;padding:var(--sp-2) var(--sp-4);margin:var(--sp-4) 0 0}  /* 29 Oct 2026: a note is text with a rule, not a grey box */
+
+.appbody .box{background:none;border-left:2px solid var(--line);border-radius:0;padding:var(--sp-2) var(--sp-4);margin:var(--sp-4) 0 0}  
 .appbody .box.good{background:#E6F5EC}
 .appbody .box.warn{background:#FFF1D6}
 .appbody .box.spaced{margin:var(--sp-4) 0}
@@ -823,7 +797,7 @@ label:has(>.dd){position:relative}
 .toast.bad{background:#8A1C12}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 
-/* page parts */
+
 .appbody .pagehead{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);align-items:center;margin-bottom:var(--sp-2)}
 .appbody .pagehead h1,.appbody .pagehead h2{margin:0}
 .appbody .pagehead .lead{flex-basis:100%;margin:0}
@@ -833,7 +807,7 @@ label:has(>.dd){position:relative}
 .appbody .tabs{display:flex;gap:var(--sp-1);overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:var(--sp-4)}
 .appbody .tabs a{padding:var(--sp-3) var(--sp-3);color:var(--mut);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent;font-weight:600;font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .appbody .tabs a[aria-current=page]{color:var(--navy);border-bottom-color:var(--navy)}
-.appbody .list{list-style:none;padding:0;margin:0;display:grid;border-top:1px solid var(--line)}  /* 30 Oct 2026: approved rules on every page: no box where a hairline and a title do the job */
+.appbody .list{list-style:none;padding:0;margin:0;display:grid;border-top:1px solid var(--line)}  
 .appbody .list li{border-bottom:1px solid var(--line);padding:var(--sp-3) 0;display:flex;gap:var(--sp-3);align-items:center;justify-content:space-between}
 .appbody .list li .new{font-size:var(--fs-2xs);line-height:var(--lh-2xs);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--navy)}
 .appbody .list a{color:var(--ink);text-decoration:none;display:grid;gap:var(--sp-1);flex:1;justify-items:start;align-content:center;min-height:var(--control-sm)}
@@ -847,11 +821,18 @@ label:has(>.dd){position:relative}
 .appbody .thumbs figure{position:relative;width:96px;height:72px;margin:0;border-radius:8px;overflow:hidden;background:#E6EBF2}
 .appbody .thumbs img{width:100%;height:100%;object-fit:cover}
 .appbody .thumbs button{position:absolute;top:var(--sp-1);right:var(--sp-1);border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;width:24px;height:24px;cursor:pointer}
-.progress{list-style:none;display:flex;padding:0;margin:var(--sp-4) 0;gap:var(--sp-1);font-size:var(--fs-xs);counter-reset:p;line-height:var(--lh-xs)}
+
+.progress{list-style:none;display:flex;padding:0;margin:var(--sp-4) 0;gap:0;font-size:var(--fs-xs);counter-reset:p;line-height:var(--lh-xs)}
 .progress li{flex:1;text-align:center;padding-top:var(--sp-5);position:relative;color:var(--mut)}
-.progress li:before{content:"";position:absolute;top:var(--sp-2);left:0;right:0;height:2px;background:var(--line)}  /* 30 Oct 2026: hairlines in ink, no green */
+.progress li:before{content:"";position:absolute;top:var(--sp-2);left:0;right:0;height:2px;transform:translateY(-50%);background:var(--line)}
+.progress li:first-child:before{left:50%}
+.progress li:last-child:before{right:50%}
+.progress li:after{content:"";position:absolute;top:var(--sp-2);left:50%;transform:translate(-50%,-50%);width:var(--sp-3);height:var(--sp-3);border-radius:50%;background:var(--white);border:2px solid var(--line);box-sizing:border-box}
 .progress li.done:before{background:var(--navy)}
-.progress li.now:before{background:var(--navy);height:var(--sp-1)}
+.progress li.done:after{background:var(--navy);border-color:var(--navy)}
+.progress li.now:before{background:linear-gradient(90deg,var(--navy) 50%,var(--line) 50%)}
+.progress li.now:first-child:before{background:var(--line)}
+.progress li.now:after{border-color:var(--navy);box-shadow:0 0 0 var(--sp-1) rgba(var(--shade),.12)}
 .progress li.now{color:var(--navy);font-weight:600}
 .progress li.done{color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
@@ -895,7 +876,7 @@ label:has(>.dd){position:relative}
 .legend i{display:inline-block;width:12px;height:12px;border:1px solid #9AA6B5;border-radius:3px;margin-right:var(--sp-1);vertical-align:-2px}
 .appbody .insp-card{margin:var(--sp-3) 0}
 
-/* report document */
+
 .docbar{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .report{position:relative;background:#FFFEFA;color:var(--ink);border:1px solid #D9D3C3;border-radius:6px;padding:var(--sp-5) var(--sp-4);overflow:hidden;max-width:var(--doc);margin:0 auto}
 .report h1{font-size:var(--fs-2xl);line-height:var(--lh-2xl)}
@@ -938,27 +919,27 @@ label:has(>.dd){position:relative}
   .report{border:0;max-width:none;padding:0}
 }
 
-/* Long unbroken values wrap inside their box (names, emails, references, VINs) */
+
 .appbody .grid2>*,.appbody .stats>div,.appbody .rows .grow,.appbody .list a,.appbody .list li>div,.appbody .chathead,.appbody .demand span,
 .appbody .pagehead h1,.appbody .pagehead h2,.appbody .box,.appbody .verdict,.appbody .timeline li,.appbody .lead,.appbody .crumbs,
-.appbody .checks li span,.appbody .sigs p,.appbody .verify p,.appbody .rhead>div,.appbody .buybox>*{min-width:0;overflow-wrap:anywhere}  /* restored 30 Oct 2026: cut short on 19 Oct, which turned every list link red */
-/* required fields */
-.appbody .req{color:var(--mut);font-weight:600}  /* a required mark is not an alarm: no red until something is wrong */
+.appbody .checks li span,.appbody .sigs p,.appbody .verify p,.appbody .rhead>div,.appbody .buybox>*{min-width:0;overflow-wrap:anywhere}  
 
-/* admin layout: grouped side menu (wide screens), "Go to" menu (phones) */
+.appbody .req{color:var(--mut);font-weight:600}  
+
+
 .adminwrap{display:grid;gap:var(--col-gap);grid-template-columns:minmax(0,1fr)}
 .adminmain{min-width:0}
 .adminside{display:none}
 .appbody .adminjump{margin-bottom:var(--sp-3)}
 @media(min-width:1024px){
-  /* side menu on columns 1-3, the page on columns 4-12 */
+  
   .adminwrap{grid-template-columns:repeat(12,minmax(0,1fr))}
   .adminside{grid-column:1/span 3}
   .adminmain{grid-column:4/span 9}
   .adminmain .filters>*{grid-column:span 3}
   .adminmain .filters>.wide{grid-column:span 4}
   .adminmain .filters:has(>.wide)>label:has(input[name=max]){grid-column:span 2}
-  /* BA-0014 (4 Nov 2026): the menu ends on the screen and scrolls on its own; scrolling it never moves the page, and the page never moves it */
+  
   .adminside{display:block;position:sticky;top:calc(var(--header) + var(--areabar) + var(--sp-5));align-self:start;padding:0 var(--sp-3) 0 0;border-right:1px solid var(--line);
     max-height:calc(100vh - var(--header) - var(--areabar) - 2 * var(--sp-5));overflow-y:auto;overscroll-behavior:contain}
   .adminside .navgroup{padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
@@ -972,25 +953,25 @@ label:has(>.dd){position:relative}
 
 .report .replogo{display:block;height:34px;width:auto}
 
-/* Pop-up (S.popup) */
+
 dialog.pop{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain;border:0;border-radius:12px;padding:var(--sp-5) var(--sp-5) var(--sp-4);width:min(420px,calc(100vw - 32px));box-shadow:0 20px 50px rgba(0,0,0,.25);color:var(--navy)}
-dialog.pop::backdrop{background:rgba(var(--shade),.55)}
+dialog.pop::backdrop{background:rgba(var(--shade),.72)}  
 dialog.pop h2{margin:0 var(--sp-6) var(--sp-3) 0;font-size:var(--fs-xl);line-height:var(--lh-xl)}
 dialog.pop .pop-body p{margin:0 0 var(--sp-3);overflow-wrap:anywhere}
 dialog.pop .pop-acts{display:flex;gap:var(--sp-3);justify-content:flex-end;flex-wrap:wrap;margin-top:var(--sp-4)}
 dialog.pop .pop-x{position:absolute;top:var(--sp-3);right:var(--sp-3);background:none;border:0;font-size:var(--fs-2xl);cursor:pointer;color:var(--accent-ink);padding:var(--sp-1) var(--sp-2);line-height:var(--lh-2xl)}
 dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
 .appbody b.bad{color:#8A1C12}
-/* Team list: invite details on their own line, buttons never squashed */
+
 .appbody .list.team li{flex-wrap:wrap;gap:var(--sp-3)}
 .appbody .list.team li small{display:block;margin-top:var(--sp-1)}
 .appbody .list.team li .row{gap:var(--sp-2);flex-wrap:wrap}
 .appbody .list.team .btn{white-space:nowrap}
 @media (max-width:767px){.appbody .list.team li>.row{width:100%}}
-/* staff sign-in */
+
 .appbody .staff .qr{display:block;width:200px;height:200px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:var(--sp-2);margin:var(--sp-2) 0}
 .appbody .staff .key code{font-family:var(--mono);overflow-wrap:anywhere;font-size:var(--fs-sm);line-height:var(--lh-sm)}
-/* admin acting for a seller or buyer */
+
 .appbody .actfor{border-color:var(--field);background:var(--soft)}
 .appbody .actfor .actitems{display:grid;gap:var(--sp-3);margin-top:var(--sp-3)}
 .appbody .actfor .actitems form{border-top:1px solid var(--line);padding:var(--sp-3) 0}
@@ -999,7 +980,7 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 @media(min-width:1024px){.sticky{top:var(--header)}.inarea .sticky{top:calc(var(--header) + var(--areabar))}}
 @media(max-width:767px){.appbody .tbl td>a:first-child{display:inline-flex;align-items:center;min-height:var(--control)}}
 
-/* Admin, Reports: the same parts as every admin page; only the pieces below are report-specific */
+
 .rkpis{grid-template-columns:repeat(auto-fit,minmax(var(--sp-9),1fr));margin-block:var(--sp-5)}
 @media(min-width:768px){.rkpis{grid-template-columns:repeat(auto-fit,minmax(var(--sp-9),1fr))}}
 .rkpis a{display:grid;align-content:start;gap:var(--sp-1);min-height:var(--control);border-top:1px solid var(--line);padding:var(--sp-3);color:var(--ink);text-decoration:none}
@@ -1037,7 +1018,7 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .rgloss div{border-top:1px solid var(--line);padding:var(--sp-4) 0}
 .rgloss dt{font-weight:700;color:var(--navy)}
 .rgloss dd{color:var(--mut);margin-top:var(--sp-1)}
-/* phones: each table row becomes a card, every value labelled */
+
 @media(max-width:767px){
   .appbody .tablewrap:has(.tbl.cards){background:none;border:0;overflow:visible}
   .appbody .tbl.cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -1051,8 +1032,8 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
   .rtools label.rsort{display:grid!important}
   .rtools .btn{margin-left:0;width:100%}
 }
-/* report tables: one line per row on wide screens (the table scrolls inside its frame); only the Why column wraps */
-/* BA-0015 (4 Nov 2026): on wide screens the records scroll in their own frame, no taller than the screen, with the column names kept in view */
+
+
 @media(min-width:1024px){
   .rtable .tablewrap:has(.tbl){max-height:calc(100vh - var(--header) - var(--areabar) - 2 * var(--sp-5));overflow:auto;overscroll-behavior:contain}
   .rtable .tablewrap .tbl thead th{position:sticky;top:0;z-index:2;background:var(--soft)}
@@ -1062,7 +1043,7 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
   .rtable .tbl td[data-label="Why"]{white-space:normal;min-width:var(--rail)}
 }
 
-/* ---------- Seller page (#/sell) and the listing form (#/sell/new), 23 Oct 2026 ---------- */
+
 .sellpage .sellhero{padding-block:var(--section-compact) var(--section)}
 .sellpage .sellhero .sub{color:var(--mut-on-dark);font-size:var(--fs-lg);line-height:var(--lh-lg);max-width:var(--measure);margin-top:var(--sp-4)}
 .sellpage .heroact{margin-top:var(--sp-5)}
@@ -1099,7 +1080,7 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
   .sellpage .sellhero .wrap>.tryit{grid-column:8/span 5}
   .costs{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
-/* the listing form: form on the left, the buyer's card beside it from 1024 */
+
 .appbody .sellform{max-width:var(--doc)}
 .sellgrid{display:grid;gap:var(--sp-6);margin-top:var(--sp-4)}
 .sellpreview h2{font-size:var(--fs-xl);line-height:var(--lh-xl);margin-bottom:var(--sp-3)}
@@ -1114,7 +1095,7 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 }
 .sellform .grid2>label{align-content:start}
 
-/* ---------- Toast with states (23 Oct 2026): busy (spinner, stays), done, failed; one action inside ---------- */
+
 .toast{display:flex;align-items:center;gap:var(--sp-3);opacity:0;transition-property:transform,opacity;transition-duration:220ms;transition-timing-function:cubic-bezier(0.165,0.84,0.44,1)}
 .toast.show{opacity:1}
 .toast .tmsg{min-width:0}
@@ -1122,22 +1103,21 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .toast.busy:before{content:"";flex:none;width:var(--sp-4);height:var(--sp-4);border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:var(--white);animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.toast.busy:before{animation:none;border-top-color:rgba(255,255,255,.3)}}
-/* upload progress inside the photo control */
+
 .upbar{display:grid;gap:var(--sp-2);margin-top:var(--sp-3);font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .upbar b{color:var(--navy);font-variant-numeric:tabular-nums}
 .uptrack{display:block;height:var(--sp-2);border-radius:var(--radius-pill);background:var(--ice);overflow:hidden}
 .uptrack i{display:block;height:100%;background:var(--navy);transform-origin:left;transform:scaleX(var(--p,0));transition:transform 200ms cubic-bezier(0.165,0.84,0.44,1)}
 .upbar.done .uptrack i{background:var(--good)}
 @media(prefers-reduced-motion:reduce){.uptrack i{transition:none}}
-/* 30 Oct 2026: the sample report says it is a sample before anything else, and its ribbon is amber, never the green of a real report */
+
 .samplebar{font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--warn-ink);font-weight:600}
 .report.is-sample .ribbon{background:var(--warn)}
-/* 3 Nov 2026: Promotions (part 23). Terms read as plain text with their own line breaks; amber for flagged entries */
+
 .appbody .terms summary{cursor:pointer;font-weight:600;min-height:var(--control);display:flex;align-items:center}
 .appbody .termstext{white-space:pre-wrap;font-size:var(--fs-sm);line-height:var(--lh-sm);border-left:2px solid var(--line);padding:0 var(--sp-4);margin:var(--sp-2) 0 var(--sp-4);max-height:24rem;overflow:auto;overscroll-behavior:contain}
 .appbody b.warn{color:var(--warn-ink)}
-/* BA-0016 (4 Nov 2026): changing page. The current page stays until the next is ready; only after 150 ms does it dim and a thin
-   line runs under the header. The new page area fades in over 120 ms. No movement, nothing with reduced motion. */
+
 #view{transition:opacity .15s ease}
 #view.is-busy{opacity:.55;cursor:progress}
 #view.is-busy::before{content:"";position:fixed;left:0;right:0;top:0;height:2px;z-index:70;background:linear-gradient(90deg,transparent,var(--navy),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:busyline 1s linear infinite}
@@ -1145,19 +1125,19 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .adminmain.viewin{animation:viewin .12s ease-out}
 @keyframes viewin{from{opacity:.4}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#view{transition:none}#view.is-busy::before,.adminmain.viewin{animation:none}}
-/* 5 Nov 2026: the page area always has a screen's worth of room below the header, so the footer never paints high and jumps */
+
 #view{min-height:calc(100vh - var(--header))}
-/* Car photos fade in over their reserved frame once loaded (the html.imgfade class is set by app-core.js) */
+
 .imgfade .car-photo img:not(.is-loaded),.imgfade #mainphoto:not(.is-loaded),.imgfade .thumbs img:not(.is-loaded){opacity:0}
 .imgfade .car-photo img.is-loaded,.imgfade #mainphoto.is-loaded,.imgfade .thumbs img.is-loaded{animation:imgin .2s ease-out}
 @keyframes imgin{from{opacity:0}to{opacity:1}}
-/* Pressed: links and cards answer the finger at once (under 100 ms), in place of the browser's blue flash */
+
 .appbody a,.appbody button{-webkit-tap-highlight-color:transparent}
 .appbody a:active,.appbody .car:active{opacity:.65;transition:opacity 0s}
 .appbody a,.appbody .car{transition:opacity .08s ease}
 @media(prefers-reduced-motion:reduce){.imgfade .car-photo img.is-loaded,.imgfade #mainphoto.is-loaded,.imgfade .thumbs img.is-loaded{animation:none}}
 
-/* Admin: story for the website (part 32). The photo shown whole, so marks are in shares of the real photo. */
+
 .st-photos{display:flex;gap:var(--sp-2);overflow-x:auto;margin-top:var(--sp-4)}
 .st-photos button{display:grid;gap:var(--sp-1);flex:none;width:112px;padding:0;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--white);font-size:var(--fs-xs);line-height:var(--lh-xs);color:var(--mut);overflow:hidden}
 .st-photos button[aria-pressed=true]{border-color:var(--navy);color:var(--navy)}
@@ -1174,11 +1154,21 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .st-row > :not(b){grid-column:2}
 @media(min-width:1024px){.st-row{grid-template-columns:24px minmax(0,1fr) minmax(0,2fr) 120px auto}.st-row > :not(b){grid-column:auto}}
 
-/* guide.css: "Let Saaz guide you" and For you (8 Nov 2026). After the Tourly reference: a conversation, not a form.
-   Saaz's turns sit on the left with a small label, the person's answers on the right in navy. Answers to tap are pills under
-   the question; the box to type in is pinned at the bottom; the strip with progress and every answer is pinned at the top.
-   No boxes around turns. On a phone everything is one column and the pills wrap. */
-/* Same page colour as every app page (soft); the pinned strip and the answer box share it so they cover what scrolls under them */
+
+.appbody .list .linkish{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;display:grid;gap:var(--sp-1);flex:1;justify-items:start;align-content:center;min-height:var(--control-sm);cursor:pointer}
+.appbody .needs .list b{color:var(--navy)}
+.appbody details.fold{border-top:1px solid var(--line);margin-top:var(--sp-5)}
+.appbody details.fold>summary{cursor:pointer;font-weight:600;min-height:var(--control);display:flex;align-items:center;color:var(--navy)}
+.appbody details.fold[open]>summary{margin-bottom:var(--sp-3)}
+.appbody .timeline li.saazline{padding-top:var(--sp-2);border-top:1px solid var(--line);color:var(--ink)}
+.ugx-echo{display:block;margin-top:var(--sp-1);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut);font-weight:500;letter-spacing:0;text-transform:none}
+.appbody details.fold>summary{list-style:none;justify-content:space-between;gap:var(--sp-3)}
+.appbody details.fold>summary::-webkit-details-marker{display:none}
+.appbody details.fold>summary::after{content:"Show";font-weight:500;font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut);box-shadow:inset 0 -1px 0 currentColor}
+.appbody details.fold[open]>summary::after{content:"Hide"}
+
+
+
 .guide{max-width:calc(var(--narrow) + 2 * var(--gutter));margin-inline:auto;padding:0 var(--gutter) var(--sp-6);display:flex;flex-direction:column;min-height:calc(100dvh - var(--header))}
 .guide-strip{position:sticky;top:0;z-index:2;background:var(--soft);padding:var(--sp-3) 0 var(--sp-2);border-bottom:1px solid var(--line)}
 .strip-top{display:flex;justify-content:space-between;color:var(--mut);font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.08em;text-transform:uppercase}
@@ -1186,7 +1176,7 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .strip-bar i{flex:1;height:2px;background:var(--line);transition:background-color .3s ease}
 .strip-bar i.on{background:var(--navy)}
 .strip-bar i.at{background:var(--field)}
-/* Answers so far: plain words, a dot between them (art direction: no pills). Tap one to change it. */
+
 .strip-chips{display:flex;gap:0 var(--sp-1);overflow-x:auto;scrollbar-width:none;padding-bottom:var(--sp-1);white-space:nowrap}
 .strip-chips::-webkit-scrollbar{display:none}
 .strip-chip{flex:none;background:none;border:0;padding:0;min-height:var(--control-sm);color:var(--mut);font:inherit;font-size:var(--fs-sm);line-height:var(--lh-sm);cursor:pointer;transition:color .15s ease}
@@ -1198,12 +1188,12 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .turn p{margin:0}
 .turn.saaz > p{font-size:var(--fs-lg);line-height:var(--lh-lg)}
 .turn.me{justify-self:end;max-width:85%}
-.turn.me p{background:var(--navy);color:var(--white);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-sm)}   /* the chat thread is a kept container (art direction) */
+.turn.me p{background:var(--navy);color:var(--white);padding:var(--sp-2) var(--sp-4);border-radius:var(--radius-sm)}   
 .turn.nope p{color:var(--mut)}
 .guide-q{outline:none}
 .guide-help{color:var(--mut);font-size:var(--fs-sm)!important;line-height:var(--lh-sm)!important}
 .picks{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-1)}
-/* Answers to tap: the same square options as "I'm here to" on sign-up (approved 30 Oct 2026); chosen = solid navy */
+
 .choice{display:inline-grid;gap:0;align-content:center;text-align:left;min-height:var(--control);padding:var(--sp-2) var(--sp-4);border:1px solid var(--field);border-radius:2px;
   background:none;color:var(--ink);font:inherit;font-weight:500;font-size:var(--fs-sm);line-height:var(--lh-sm);cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
 .choice b{font-weight:500}
@@ -1237,8 +1227,7 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 @media (prefers-reduced-motion:reduce){.turn.current,.built li{animation:none}.strip-bar i{transition:none}.told.pulse{animation:none}}
 @media (min-width:768px){.picks.bodies{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .strip-chip .lbl{display:none}
-/* Laptop (8 Nov 2026): the conversation takes the left of the 12-column grid and the answers so far sit beside it, pinned,
-   one per line with what each was (Budget, Body types…), so nothing is cut off in a strip and the width is used. */
+
 @media (min-width:1024px){
   .guide{max-width:calc(var(--container) + 2 * var(--gutter));display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--col-gap);
     grid-template-areas:"t t t t t t t . s s s s" "c c c c c c c . s s s s" "k k k k k k k . s s s s";align-items:start}
@@ -1252,11 +1241,11 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .told button{background:none;border:0;padding:0;color:var(--ink);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:var(--control-sm)}
 .foryou{max-width:calc(var(--container) + 2 * var(--gutter));margin-inline:auto;padding-inline:var(--gutter)}
 
-/* Entry lines on Buy cars, home and Sell a car: one sentence and a link, not a banner */
+
 .guide-invite{margin:var(--sp-3) 0 0;font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .hero .guide-invite,.sellhero .guide-invite{color:inherit}
 
-/* For you */
+
 .foryou{padding-block:var(--sp-5) var(--sp-8)}
 .foryou .pagehead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:var(--sp-2)}
 .goalline{color:var(--mut);margin:0}
@@ -1278,7 +1267,7 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .nextsteps a{display:grid;gap:var(--sp-1);padding:var(--sp-3) 0;color:var(--ink);text-decoration:none}
 .nextsteps span,.sellplan span{color:var(--mut);font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .sellplan li{display:grid;grid-template-columns:var(--sp-8) 1fr;gap:var(--sp-3);padding:var(--sp-3) 0}
-/* status words in small capitals, no circle or pill (art direction); done in ink, still to do muted */
+
 .sellplan .state{font-size:var(--fs-2xs);line-height:var(--lh-2xs);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding-top:var(--sp-1)}
 .sellplan li.done .state{color:var(--ink)}
 .sellplan li div{display:grid;gap:var(--sp-1)}
@@ -1287,39 +1276,31 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .mycars li a{display:grid;gap:var(--sp-1);padding:var(--sp-3) 0}
 .foryou-empty .row{margin-block:var(--sp-4)}
 
-/* links.css (7 Nov 2026): one standard for every clickable text on the site and in Admin.
-   Links read as part of the type, not as little buttons.
-   - Title links (main menus, clickable headings, a listing card's name, links that carry the arrow):
-     no line at rest; on hover a line draws under the text from left to right, and draws back on leaving.
-   - Every other link (footer and menus: no line at all; breadcrumbs, side menus, tabs, page numbers, lists, links inside sentences):
-     muted at rest, a little brighter on hover. Links inside sentences keep a faint underline, so they read as links without a mouse.
-   - Keyboard: focus shows the same line, plus the focus ring from base.css.
-   - Touch screens (no hover): links that carry the arrow keep their line at all times; nothing depends on hover.
-   - Buttons (<button>) are not links and keep their own look (components.css). */
 
-/* "Brighter" means more contrast: towards navy on light backgrounds, towards white on dark ones */
+
+
 :root{--link-hi:var(--navy)}
 .apphead,.hero,.phero,.ba-modebar,.site-footer{--link-hi:var(--white)}
 
-/* the fade, for every link */
+
 :where(a){transition:color var(--link-fade) ease-out,text-decoration-color var(--link-fade) ease-out}
 a:not([class]):hover{color:var(--link-hi)}
 
-/* links inside sentences: a faint line that firms up on hover */
+
 :where(p,td,dd,small,.note,.lead,.box,.empty span,.err,.timeline li,.prose li) > a:not([class]){text-decoration-line:underline;text-decoration-thickness:var(--link-line);text-underline-offset:.22em;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent)}
 :where(p,td,dd,small,.note,.lead,.box,.empty span,.err,.timeline li,.prose li) > a:not([class]):hover{text-decoration-color:currentColor}
 
-/* brighter on hover: the places that didn't say so yet */
+
 .appbody .tabs a:hover,.crumbs a:hover,.appbody .tbl th a:hover,.appbody .list a:hover,.appbody .rows a:hover{color:var(--link-hi)}
 .phero .crumbs a:hover{color:var(--white)}
 
-/* ---------- title links: the drawn line ---------- */
+
 .appnav a,.appright>a,.areabar nav a,a.btn.ghost,a.btn.text,a.btn.go,.paths a,.car-name>span,:is(h1,h2,h3,h4) a:not(.btn),a.lk-title{
   background-image:linear-gradient(currentColor,currentColor);background-repeat:no-repeat;background-position:0 100%;
   background-size:0 var(--u,var(--link-line));box-decoration-break:clone;-webkit-box-decoration-break:clone;text-decoration:none;
   transition:background-size var(--link-draw) var(--link-ease),color var(--link-fade) ease-out}
-a.btn.ghost,a.btn.text,a.btn.go{box-shadow:none}   /* the line is drawn, not printed (was a permanent hairline) */
-.appnav a,.appright>a{--u:2px}         /* same weight as the line under the page you're on */
+a.btn.ghost,a.btn.text,a.btn.go{box-shadow:none}   
+.appnav a,.appright>a{--u:2px}         
 .areabar nav a{--u:3px}
 .car-name>span{display:inline}
 @media(hover:hover){
@@ -1328,13 +1309,13 @@ a.btn.ghost,a.btn.text,a.btn.go{box-shadow:none}   /* the line is drawn, not pri
 }
 .appnav a:focus-visible,.appright>a:focus-visible,.areabar nav a:focus-visible,a.btn.ghost:focus-visible,a.btn.text:focus-visible,a.btn.go:focus-visible,
 .paths a:focus-visible,:is(h1,h2,h3,h4) a:not(.btn):focus-visible,a.lk-title:focus-visible,.car:focus-visible .car-name>span{background-size:100% var(--u,var(--link-line))}
-/* touch: a link with the arrow always shows its line (hover can't tell you it's a link) */
+
 @media(hover:none){a.btn.ghost,a.btn.text,a.btn.go,.paths a{background-size:100% var(--link-line)}}
 @media(prefers-reduced-motion:reduce){
   .appnav a,.appright>a,.areabar nav a,a.btn.ghost,a.btn.text,a.btn.go,.paths a,.car-name>span,:is(h1,h2,h3,h4) a:not(.btn),a.lk-title{transition:color var(--link-fade) ease-out}
 }
 
-/* build.css: the private Build Assistant (only drawn for admins the database allows; see build-assistant.js). Tokens only. */
+
 .ba{font-size:var(--fs-sm);line-height:var(--lh-sm)}
 .ba-launch{position:fixed;left:var(--sp-4);bottom:var(--sp-4);z-index:60;min-height:var(--control-sm);padding:0 var(--sp-4);border:1px solid var(--navy);border-radius:var(--radius-pill);background:var(--white);color:var(--navy);font:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .ba-launch[aria-expanded=true]{background:var(--navy);color:var(--white)}
@@ -1374,13 +1355,13 @@ a.btn.ghost,a.btn.text,a.btn.go{box-shadow:none}   /* the line is drawn, not pri
   .ba-panel{left:0;right:0;bottom:0;width:auto;max-height:70vh;border-radius:var(--radius) var(--radius) 0 0}
   .ba-launch{bottom:var(--sp-4)}
   .ba-modebar{top:auto;bottom:calc(var(--control) + 2 * var(--sp-4));border-radius:var(--radius)}
-  /* while selecting on a phone, keep the sheet short so most of the page stays visible to tap */
+  
   .ba-annotating .ba-panel{max-height:45vh}
   .ba-annotating .ba-editor{max-height:16vh}
-  /* on Chat or Tasks the sheet takes the bottom, so the bar (and its Stop) sits at the top instead */
+  
   .ba-sheet-up .ba-modebar{top:var(--sp-2);bottom:auto}
 }
-/* with the panel open, its own switch and Comment button do the bar's job, so the bar steps aside and the header stays clear */
+
 .ba-panel-open .ba-modebar{display:none}
 .ba-pick:empty{display:none}
 .ba-pick{display:flex;align-items:center;gap:var(--sp-2);margin:0}

@@ -214,7 +214,10 @@ def build_site(out, base, cars, preview):
     (out / ".nojekyll").write_text("")
     # Settings the scripts read (a file, not an inline script, so the security policy needs no exception for it)
     write("assets/config.js", "window.SAAZ=" + json.dumps({"build": BUILD_STAMP, "base": base, "supabaseUrl": "" if preview else site.get("supabaseUrl", ""), "supabaseAnonKey": "" if preview else site.get("supabaseAnonKey", ""), "whatsapp": site.get("whatsapp", ""), "turnstile": "" if preview else site.get("turnstileSiteKey", "")}) + ";\n")
-    write("assets/saaz.css", "\n".join((SRC / "styles" / f).read_text(encoding="utf-8") for f in CSS_ORDER))
+    # 12 Nov 2026: comments stay in src (they record the why) but don't ship: they were a third of the stylesheet (about 9 KB
+    # compressed) that every visitor downloaded and no browser reads. Strings are kept whole, so a "/*" inside one is safe.
+    css = "\n".join((SRC / "styles" / f).read_text(encoding="utf-8") for f in CSS_ORDER)
+    write("assets/saaz.css", re.sub(r'("(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\')|/\*.*?\*/', lambda m: m.group(1) or "", css, flags=re.S))
     for js in (SRC / "scripts").glob("*.js"):
         write(f"assets/{js.name}", js.read_text(encoding="utf-8"))
     for f in {v for k, v in images.items() if not k.startswith("_") and v}:

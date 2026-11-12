@@ -47,7 +47,7 @@ SUITES = [
     S("browser_pentest_test", ["python3", "tests/browser_pentest_test.py", SITE], "browser-a", needs=["deno"]),
     S("browser_csp_test", ["python3", "tests/browser_csp_test.py"], "browser-a"),
     *[S(f"{n} {w}", ["python3", f"tests/{n}.py", SITE, str(w)], g, prep=p) for n, g, p in [
-        ("browser_admin_preview_test", "browser-b", None), ("browser_build_test", "browser-b", None), ("browser_auth_protection_test", "browser-b", None),
+        ("browser_admin_preview_test", "browser-b", None), ("browser_build_test", "browser-b", None), ("browser_auth_protection_test", "browser-b", None), ("browser_ux_laws_test", "browser-b", None),
         ("browser_custom_audience_test", "browser-b", None), ("browser_navigation_test", "browser-b", None),
         ("browser_notify_test", "browser-b", None), ("browser_promotions_test", "browser-b", None),
         ("browser_open_market_test", "browser-c", None), ("browser_ask_saaz_test", "browser-c", None), ("browser_guide_test", "browser-c", None), ("browser_trustband_test", "browser-c", None), ("browser_story_test", "browser-c", None),

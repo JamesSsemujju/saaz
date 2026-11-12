@@ -110,11 +110,20 @@
 .appbody .thumbs figure{position:relative;width:96px;height:72px;margin:0;border-radius:8px;overflow:hidden;background:#E6EBF2}
 .appbody .thumbs img{width:100%;height:100%;object-fit:cover}
 .appbody .thumbs button{position:absolute;top:var(--sp-1);right:var(--sp-1);border:0;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;width:24px;height:24px;cursor:pointer}
-.progress{list-style:none;display:flex;padding:0;margin:var(--sp-4) 0;gap:var(--sp-1);font-size:var(--fs-xs);counter-reset:p;line-height:var(--lh-xs)}
+/* 12 Nov 2026: one joined path (uniform connectedness): a line from the first step to the last with a dot on each step. Done steps
+   are filled dots on a dark line; the step waited on is a ring with the line dark up to it; steps ahead are pale. Before, five
+   separate bars, and the step waited on had the darkest bar, so a car waiting for a deal looked as if the deal was done. */
+.progress{list-style:none;display:flex;padding:0;margin:var(--sp-4) 0;gap:0;font-size:var(--fs-xs);counter-reset:p;line-height:var(--lh-xs)}
 .progress li{flex:1;text-align:center;padding-top:var(--sp-5);position:relative;color:var(--mut)}
-.progress li:before{content:"";position:absolute;top:var(--sp-2);left:0;right:0;height:2px;background:var(--line)}  /* 30 Oct 2026: hairlines in ink, no green */
+.progress li:before{content:"";position:absolute;top:var(--sp-2);left:0;right:0;height:2px;transform:translateY(-50%);background:var(--line)}
+.progress li:first-child:before{left:50%}
+.progress li:last-child:before{right:50%}
+.progress li:after{content:"";position:absolute;top:var(--sp-2);left:50%;transform:translate(-50%,-50%);width:var(--sp-3);height:var(--sp-3);border-radius:50%;background:var(--white);border:2px solid var(--line);box-sizing:border-box}
 .progress li.done:before{background:var(--navy)}
-.progress li.now:before{background:var(--navy);height:var(--sp-1)}
+.progress li.done:after{background:var(--navy);border-color:var(--navy)}
+.progress li.now:before{background:linear-gradient(90deg,var(--navy) 50%,var(--line) 50%)}
+.progress li.now:first-child:before{background:var(--line)}
+.progress li.now:after{border-color:var(--navy);box-shadow:0 0 0 var(--sp-1) rgba(var(--shade),.12)}
 .progress li.now{color:var(--navy);font-weight:600}
 .progress li.done{color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
@@ -237,7 +246,7 @@
 
 /* Pop-up (S.popup) */
 dialog.pop{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain;border:0;border-radius:12px;padding:var(--sp-5) var(--sp-5) var(--sp-4);width:min(420px,calc(100vw - 32px));box-shadow:0 20px 50px rgba(0,0,0,.25);color:var(--navy)}
-dialog.pop::backdrop{background:rgba(var(--shade),.55)}
+dialog.pop::backdrop{background:rgba(var(--shade),.72)}  /* 12 Nov 2026: the page behind drops from 4.5:1 to 2.5:1 (ink), so the pop-up stands alone (figure and ground) */
 dialog.pop h2{margin:0 var(--sp-6) var(--sp-3) 0;font-size:var(--fs-xl);line-height:var(--lh-xl)}
 dialog.pop .pop-body p{margin:0 0 var(--sp-3);overflow-wrap:anywhere}
 dialog.pop .pop-acts{display:flex;gap:var(--sp-3);justify-content:flex-end;flex-wrap:wrap;margin-top:var(--sp-4)}
@@ -436,3 +445,16 @@ dialog.pop .btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--l
 .st-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:var(--sp-2) var(--sp-3);padding:var(--sp-3) 0;border-bottom:1px solid var(--line);align-items:start}
 .st-row > :not(b){grid-column:2}
 @media(min-width:1024px){.st-row{grid-template-columns:24px minmax(0,1fr) minmax(0,2fr) 120px auto}.st-row > :not(b){grid-column:auto}}
+
+/* 12 Nov 2026: "Waiting for you" on the seller's car page, and the record of the car folded away */
+.appbody .list .linkish{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;display:grid;gap:var(--sp-1);flex:1;justify-items:start;align-content:center;min-height:var(--control-sm);cursor:pointer}
+.appbody .needs .list b{color:var(--navy)}
+.appbody details.fold{border-top:1px solid var(--line);margin-top:var(--sp-5)}
+.appbody details.fold>summary{cursor:pointer;font-weight:600;min-height:var(--control);display:flex;align-items:center;color:var(--navy)}
+.appbody details.fold[open]>summary{margin-bottom:var(--sp-3)}
+.appbody .timeline li.saazline{padding-top:var(--sp-2);border-top:1px solid var(--line);color:var(--ink)}
+.ugx-echo{display:block;margin-top:var(--sp-1);font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut);font-weight:500;letter-spacing:0;text-transform:none}
+.appbody details.fold>summary{list-style:none;justify-content:space-between;gap:var(--sp-3)}
+.appbody details.fold>summary::-webkit-details-marker{display:none}
+.appbody details.fold>summary::after{content:"Show";font-weight:500;font-size:var(--fs-sm);line-height:var(--lh-sm);color:var(--mut);box-shadow:inset 0 -1px 0 currentColor}
+.appbody details.fold[open]>summary::after{content:"Hide"}

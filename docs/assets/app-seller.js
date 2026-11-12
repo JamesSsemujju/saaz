@@ -428,6 +428,20 @@
       (st.inspection_requested ? "A buyer asked for a Saaz inspection: a certified garage will message you here to book it. The buyer pays the garage." : "A buyer can ask for a Saaz inspection; a certified garage then messages you here to book it.");
     return STATUS_TEXT[l.status] || "";
   }
+  // 12 Nov 2026: what is waiting on the seller goes first, in the page, as content (not a banner): offers to answer, an agreed
+  // deal to arrange, a garage that has written. Before, an offer sat about 1.5 phone screens down, under the stats and the rules.
+  function needsHtml(l, open, deals) {
+    var items = deals.filter(function (d) { return d.status === "negotiating" && !d.seller_ok && d.last_by !== "seller"; }).map(function (d) {
+      return "<li><a href='#/deals/" + d.id + "'><b>Offer " + S.money(l.currency, d.amount) + "</b>" + (d.flag ? " <span class='chip s-flag'>Breaks your offer rules</span>" : "") +
+        (d.trade_in ? " <small>with trade-in</small>" : "") + "<small>Answer it: accept, counter or decline · " + S.when(d.updated_at) + "</small></a></li>";
+    });
+    deals.filter(function (d) { return d.status === "agreed"; }).forEach(function (d) {
+      items.push("<li><a href='#/deals/" + d.id + "'><b>Deal agreed at " + S.money(l.currency, d.amount) + "</b><small>Arrange the viewing with the buyer</small></a></li>");
+    });
+    if (open && open.status === "in_play" && open.garage_first_message_at)
+      items.push("<li><button type='button' class='linkish' data-jump='garage'><b>" + esc(open.garages ? open.garages.name : "The garage") + " has messaged you</b><small>Agree to book the inspection, or pass to the next garage</small></button></li>");
+    return items.length ? "<section class='needs' data-ref='needs-you'><h2>Waiting for you</h2><ul class='list'>" + items.join("") + "</ul></section>" : "";
+  }
   function draw(v, l, open, msgs, st, deals, hist, review, convs) {
     var editable = ["draft", "changes_requested"].indexOf(l.status) >= 0;
     var actions = [];
@@ -441,37 +455,42 @@
       ? "<form id='pricef' class='inlineform'><label>Price (" + l.currency + ")<input name='price' type='number' value='" + l.price + "' required></label><button class='btn small'>Change price</button></form><p class='note'>A live car keeps its inspection when only the price changes.</p>" : "";
     var daily = (st.daily_14 || []).map(function (d) { return { label: S.day(d.day), short: String(new Date(d.day + "T00:00:00").getDate()), value: d.views }; });
     var model = st.model || {};
+    // 12 Nov 2026: demand and offer rules only once buyers can see the car (before, 12 empty tiles and a form that couldn't apply yet)
+    var live = ["live", "reserved", "sold"].indexOf(l.status) >= 0, rulesOn = ["live", "awaiting_approval"].indexOf(l.status) >= 0;
     v.innerHTML = "<p class='crumbs'><a href='" + (l.saaz_owned ? "#/admin/saaz" : "#/my/cars") + "'>" + (l.saaz_owned ? "Saaz cars" : "My cars") + "</a> / " + esc(l.ref) + "</p>" +
       "<div class='pagehead'><h1>" + esc(S.name(l)) + "</h1>" + S.chip(l.status) + "</div>" + progress(l.status) +
       "<p class='box'>" + esc(statusText(l, review, st)) + (l.line_empty ? " No garage is left in line: Saaz will find one and let you know." : "") +
         (NEXT_TEXT[l.status] ? " " + esc(NEXT_TEXT[l.status]) : "") + "</p>" +
       (l.admin_note ? "<p class='box warn'><b>Note from Saaz:</b> " + esc(l.admin_note) + "</p>" : "") +
+      needsHtml(l, open, deals) +
       "<div class='row'>" + actions.join("") + "</div>" + priceForm +
-      (open ? "<section><h2>" + (open.status === "agreed" ? "Your garage" : "Garage in play") + "</h2>" + convoHtml(open, msgs, true) +
+      (open ? "<section id='garage'><h2>" + (open.status === "agreed" ? "Your garage" : "Garage in play") + "</h2>" + convoHtml(open, msgs, true) +
         (open.status === "in_play" ? "<div class='row'><button class='btn' id='agree'" + (open.garage_first_message_at ? "" : " disabled") + ">Agree: book my inspection with this garage</button>" +
           "<button class='btn ghost' id='pass'>Pass to the next garage</button></div><div id='passbox'></div>" : "") + "</section>" : "") +
       (review ? "<section><h2>Saaz inspection</h2><div class='insp-card'><div class='insp-head'>" + S.chip(review.verdict) + "<span>" + review.score + "/100 · " + esc(review.doc_no) + "</span></div>" +
         (review.odometer_flag ? "<p class='err'>Odometer flag: " + esc(review.odometer_flag) + "</p>" : "") + "<a href='#/report/" + esc(review.verify_code) + "'>Open the report</a></div></section>" : "") +
-      "<section><h2>Demand</h2><div class='stats'>" +
-        [["Views, last 7 days", st.views_7d], ["Views in total", st.views_total], ["Saves", st.saves], ["Offers", st.offers], ["Auto-rejected offers", st.auto_rejected],
-         ["Highest offer", st.highest_offer ? S.money(l.currency, st.highest_offer) : "–"], ["Views a day since live", st.views_per_day], ["Same model, views a day", st.model_views_per_day == null ? "–" : st.model_views_per_day],
-         ["Median days to sell, this model", model.median_days == null ? "–" : Math.round(model.median_days)], ["Typical agreed price, this model", model.typical_price ? S.money(l.currency, Math.round(model.typical_price)) : "–"]]
-          .map(function (x) { return "<div><b>" + esc(x[1] == null ? 0 : x[1]) + "</b><span>" + x[0] + "</span></div>"; }).join("") + "</div>" +
-        "<h3>Views, last 14 days</h3>" + S.bars(daily) + "</section>" +
-      "<section><h2>Offer rules</h2><form id='rules' class='stack'><div class='grid2'><label>Minimum offer, percent of asking<input name='min_pct' type='number' min='1' max='100' value='" + esc(l.rule_min_pct || "") + "'></label>" +
+      (live || deals.length ? "<section><h2>Offers</h2>" + (deals.length ? "<ul class='list'>" + deals.map(function (d) {
+        return "<li><a href='#/deals/" + d.id + "'><b>" + S.money(l.currency, d.amount) + "</b> " + S.chip(d.status) + (d.flag ? " <span class='chip s-flag'>Breaks your offer rules</span>" : "") +
+          (d.trade_in ? " <small>with trade-in</small>" : "") + "<small>" + S.when(d.updated_at) + "</small></a></li>";
+      }).join("") + "</ul>" : "<p class='note'>No offers yet.</p>") + "</section>" : "") +
+      (rulesOn ? "<section><h2>Offer rules</h2><form id='rules' class='stack'><div class='grid2'><label>Minimum offer, percent of asking<input name='min_pct' type='number' min='1' max='100' value='" + esc(l.rule_min_pct || "") + "'></label>" +
         "<label>Or minimum amount (" + l.currency + ")<input name='min_amount' type='number' min='1' value='" + esc(l.rule_min_amount || "") + "'></label></div>" +
         "<label class='inline'><input type='checkbox' name='no_trade_in' value='1'" + (l.rule_no_trade_in ? " checked" : "") + "> Don't accept offers with a trade-in</label>" +
         "<label class='inline'><input type='checkbox' name='on_counters' value='1'" + (l.rule_on_counters ? " checked" : "") + "> Apply the rules to buyers' counter-offers too</label>" +
         "<fieldset class='seg'><legend>When an offer breaks a rule</legend><label><input type='radio' name='auto_reject' value='1'" + (l.auto_reject ? " checked" : "") + "><span>Reject automatically</span></label>" +
         "<label><input type='radio' name='auto_reject' value=''" + (l.auto_reject ? "" : " checked") + "><span>Flag it and I decide</span></label></fieldset>" +
-        "<p class='note'>With auto-reject on, the buyer is told which rule they missed, never your minimum, and can offer again.</p><button class='btn small'>Save offer rules</button></form></section>" +
-      "<section><h2>Offers</h2>" + (deals.length ? "<ul class='list'>" + deals.map(function (d) {
-        return "<li><a href='#/deals/" + d.id + "'><b>" + S.money(l.currency, d.amount) + "</b> " + S.chip(d.status) + (d.flag ? " <span class='chip s-flag'>Breaks your offer rules</span>" : "") +
-          (d.trade_in ? " <small>with trade-in</small>" : "") + "<small>" + S.when(d.updated_at) + "</small></a></li>";
-      }).join("") + "</ul>" : "<p class='note'>No offers yet.</p>") + "</section>" +
-      "<section><h2>Every inspection of this car</h2><div id='insps'><p class='loading'>Loading…</p></div></section>" +
-      "<section><h2>History of this car</h2><ul class='timeline'>" + hist.map(function (h) { return "<li><small>" + S.when(h.at) + "</small> " + esc(h.who) + ": " + esc(h.action) + "</li>"; }).join("") + "</ul>" +
-      (convs.length > 1 ? "<p class='note'>Garages so far: " + convs.map(function (c) { return esc(c.garages.name) + " (" + S.label(c.status) + ")"; }).join(", ") + "</p>" : "") + "</section>";
+        "<p class='note'>With auto-reject on, the buyer is told which rule they missed, never your minimum, and can offer again.</p><button class='btn small'>Save offer rules</button></form></section>" : "") +
+      (live ? "<section><h2>Demand</h2><div class='stats'>" +
+        [["Views, last 7 days", st.views_7d], ["Views in total", st.views_total], ["Saves", st.saves], ["Offers", st.offers], ["Auto-rejected offers", st.auto_rejected],
+         ["Highest offer", st.highest_offer ? S.money(l.currency, st.highest_offer) : "–"], ["Views a day since live", st.views_per_day], ["Same model, views a day", st.model_views_per_day == null ? "–" : st.model_views_per_day],
+         ["Median days to sell, this model", model.median_days == null ? "–" : Math.round(model.median_days)], ["Typical agreed price, this model", model.typical_price ? S.money(l.currency, Math.round(model.typical_price)) : "–"]]
+          .map(function (x) { return "<div><b>" + esc(x[1] == null ? 0 : x[1]) + "</b><span>" + x[0] + "</span></div>"; }).join("") + "</div>" +
+        "<h3>Views, last 14 days</h3>" + S.bars(daily) + "</section>" : "") +
+      // 12 Nov 2026: the record of the car folds away; it is looked up, not acted on. The inspection list stays open while an
+      // inspection is under way, because the seller is told "your inspection IDs are on this page" and may need to quote one.
+      "<details class='fold'" + (["awaiting_review", "review_booked", "awaiting_approval"].indexOf(l.status) >= 0 ? " open" : "") + "><summary>Every inspection of this car</summary><div id='insps'><p class='loading'>Loading…</p></div></details>" +
+      "<details class='fold'><summary>History of this car</summary><ul class='timeline'>" + hist.map(function (h) { return "<li><small>" + S.when(h.at) + "</small> " + esc(h.who) + ": " + esc(h.action) + "</li>"; }).join("") + "</ul>" +
+      (convs.length > 1 ? "<p class='note'>Garages so far: " + convs.map(function (c) { return esc(c.garages.name) + " (" + S.label(c.status) + ")"; }).join(", ") + "</p>" : "") + "</details>";
     S.loadInspections("insps", l.id);
     S.wireSend(v);
     var b;
@@ -495,7 +514,8 @@
       S.$("#pf").onsubmit = function (e) { e.preventDefault(); var f = S.form(e.target); S.act(e.target.querySelector("button"), function () { return S.rpc("seller_respond", { p_conv: open.id, p_agree: false, p_reason: f.reason }); }, "Passed. The next garage is coming in."); };
     };
     var pf = S.$("#pricef"); if (pf) pf.onsubmit = function (e) { e.preventDefault(); var f = S.form(pf); S.act(pf.querySelector("button"), function () { return S.rpc("change_price", { p_listing: l.id, p_price: +f.price }); }, "Price changed."); };
-    S.$("#rules").onsubmit = function (e) {
+    var jump = S.$("[data-jump]", v); if (jump) jump.onclick = function () { var g = S.$("#garage"); if (g) g.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    if (S.$("#rules")) S.$("#rules").onsubmit = function (e) {
       e.preventDefault(); var f = S.form(e.target);
       S.act(e.target.querySelector("button"), function () { return S.rpc("set_offer_rules", { p_listing: l.id, p: { min_pct: f.min_pct, min_amount: f.min_amount, no_trade_in: !!f.no_trade_in, on_counters: !!f.on_counters, auto_reject: !!f.auto_reject } }); }, "Offer rules saved.");
     };
@@ -512,6 +532,22 @@
     });
   }, "user");
 
+  // 12 Nov 2026: the deal as one joined path, for both sides (same look as the car's progress). Ended deals show no path.
+  var DEAL_STEPS = ["Offer", "Both agree", "See the car and pay", "Sold"];
+  var DEAL_AT = { negotiating: 1, on_hold: 1, agreed: 2, completed: 4 };
+  function dealPath(status) {
+    if (!(status in DEAL_AT)) return "";
+    var at = DEAL_AT[status];
+    return "<ol class='progress' data-ref='deal-path'>" + DEAL_STEPS.map(function (p, i) { return "<li class='" + (i < at ? "done" : i === at ? "now" : "") + "'>" + p + "</li>"; }).join("") + "</ol>";
+  }
+  // 12 Nov 2026: the payment-scam warning, in the deal's own history where people read, styled like the other entries.
+  // Before, it was only in the page footer, which people skip (banner blindness). Wording from the Buying safely page.
+  function safetyItem(status) {
+    var text = status === "agreed" ? "Before any money changes hands: the chassis number on the car must match the logbook, and the name on the logbook the seller's ID. Meet at a garage, in daylight."
+      : status === "negotiating" || status === "on_hold" ? "Don't pay a deposit for a car you haven't seen. Holding deposits are a common way to lose money." : "";
+    if (!text) return "";
+    return "<li class='saazline' data-ref='deal-safety'><small>Saaz</small> " + text + " Saaz will never ask you to pay into a personal mobile money number. <a href='" + S.site + "safety/'>Five checks before you pay</a></li>";
+  }
   S.route("/deals/([0-9a-f-]+)", function (v, m) {
     return S.rpc("deal_view", { p_deal: m[0] }).then(function (d) {
       var deal = d.deal, l = d.listing, side = d.side, cur = l.currency, acts = [];
@@ -539,7 +575,7 @@
         ? S.actFor("afs", "Act for the seller", "Use when the seller asks you to, or can't do it themselves. You can't accept a figure an admin entered for the other side.", forSeller) +
           S.actFor("afb", "Act for the buyer", "Use when the buyer asks you to, or can't do it themselves.", forBuyer) : "";
       v.innerHTML = "<p class='crumbs'><a href='" + (side === "buyer" ? "#/offers" : side === "admin" ? "#/admin/deals" : "#/my/cars/" + l.id) + "'>Back</a></p>" +
-        "<div class='pagehead'><h1>" + esc(l.year + " " + l.make + " " + l.model) + "</h1>" + S.chip(deal.status) + "</div>" +
+        "<div class='pagehead'><h1>" + esc(l.year + " " + l.make + " " + l.model) + "</h1>" + S.chip(deal.status) + "</div>" + dealPath(deal.status) +
         "<p class='lead'>Current figure <b>" + S.money(cur, deal.amount) + "</b> · asking " + S.money(cur, l.price) + (deal.trade_in ? " · includes a trade-in" : "") + "</p>" +
         (deal.flag && side !== "buyer" ? "<p class='box warn'>Breaks your offer rules: " + esc(deal.flag) + "</p>" : "") +
         (deal.status === "negotiating" ? "<p class='note'>Buyer " + (deal.buyer_ok ? "accepts" : "hasn't accepted") + " this figure · Seller " + (deal.seller_ok ? "accepts" : "hasn't accepted") + ". The deal is agreed when both accept the latest figure.</p>" : "") +
@@ -548,7 +584,7 @@
         "<div class='row'>" + acts.join("") + "</div>" + actFor +
         "<section><h2>History of this deal</h2><ul class='timeline'>" + (d.events || []).map(function (e) {
           return "<li><small>" + S.when(e.created_at) + "</small> " + (e.admin_id ? "Saaz team, for the " + esc(e.by_side) : esc(S.label(e.by_side))) + ": " + esc(S.label(e.kind)) + (e.amount ? " " + S.money(cur, e.amount) : "") + (e.message ? " · “" + esc(e.message) + "”" : "") + (e.admin_reason ? " <small>Reason: " + esc(e.admin_reason) + "</small>" : "") + "</li>";
-        }).join("") + "</ul></section>";
+        }).join("") + (side !== "admin" ? safetyItem(deal.status) : "") + "</ul></section>";
       S.$$("[data-a]", v).forEach(function (b) {
         b.onclick = function () {
           var run = function () { S.act(b, function () { return S.rpc("deal_action", { p_deal: deal.id, p_action: b.dataset.a }); }, "Done."); };

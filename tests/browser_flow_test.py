@@ -200,6 +200,7 @@ with sync_playwright() as pw:
     check("admin changed the price for the seller", "changed the asking price" in t and sql("select price from listings")[0][0] == 96000000, t)
     go(sel, "#/inbox"); check("seller told, with the reason", "raise the price" in sel.inner_text("#view"), sel.inner_text("#view")[:300])
     lid = sql("select id from listings")[0][0]; go(sel, "#/my/cars/" + str(lid)); sel.wait_for_timeout(800)
+    sel.click("summary:has-text('History of this car')")   # folded since 12 Nov 2026 (the record is looked up, not acted on)
     check("seller's car history shows the team and the reason", "Our team" in sel.inner_text("#view") and "raise the price" in sel.inner_text("#view"))
     overflow(adm, "admin act for seller")
 
@@ -274,7 +275,7 @@ with sync_playwright() as pw:
         check(f"no Kenya or country chooser on {h}", "Kenya" not in pub.content() and "KES" not in pub.inner_text("body") and pub.locator("select[name=country]").count() == 0)
     go(sel, "#/sell/new"); sel.fill("#vin", "JN1TBNT37F0012345"); sel.click("#vf button"); sel.wait_for_timeout(900)
     check("sell form is Uganda only, prices in UGX", sel.locator("select[name=country]").count() == 0 and "Asking price (UGX)" in sel.inner_text("#rest"))
-    go(sel, "#/my/cars"); sel.click(".rows a"); sel.wait_for_timeout(900)
+    go(sel, "#/my/cars"); sel.click(".rows a"); sel.wait_for_timeout(900); sel.click("summary:has-text('History of this car')")
     check("times shown in East Africa Time", " EAT" in sel.inner_text(".timeline"))
     x = ctx("dup"); signup(x, "Someone Else", "sam@x.test")
     t = x.inner_text("#err"); check("sign-up doesn't reveal an existing account", "already has an account" not in t and "couldn't create an account" in t, t)

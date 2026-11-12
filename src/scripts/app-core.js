@@ -40,6 +40,16 @@
   // Links built from stored data go through here: only Saaz's own pages (#/...) are allowed, anything else becomes the fallback.
   S.safeHref = function (h, fallback) { h = String(h == null ? "" : h); return /^#\/[^\s"'<>]*$/.test(h) ? h : (fallback || "#/"); };
   S.money = function (cur, n) { return n == null ? "" : (cur || "UGX") + " " + Number(n).toLocaleString("en-US"); };
+  // 12 Nov 2026: every money field echoes what was typed as "UGX 128,000,000 (128 million)", so a zero too many or too few shows
+  // at once (9 bare digits are easy to get wrong by 10x). One listener for every page: price, offer, counter, minimum.
+  S.moneyWords = function (n) { return n >= 1e9 ? +(n / 1e9).toFixed(2) + " billion" : n >= 1e6 ? +(n / 1e6).toFixed(2) + " million" : n >= 1e3 ? +(n / 1e3).toFixed(1) + " thousand" : ""; };
+  document.addEventListener("input", function (e) {
+    var i = e.target; if (!i.matches || !i.matches("input[type=number]:is([name=price],[name=amount],[name=min_amount])")) return;
+    var box = i.parentNode, echo = box.querySelector(".ugx-echo"), n = Math.round(+i.value);
+    if (!echo) { echo = document.createElement("small"); echo.className = "ugx-echo"; echo.setAttribute("data-ref", "money-echo"); box.appendChild(echo); }
+    var cur = ((box.textContent || "").match(/\(([A-Z]{3})\)/) || [0, "UGX"])[1], w = S.moneyWords(n);
+    echo.textContent = n > 0 ? S.money(cur, n) + (w ? " (" + w + ")" : "") : "";
+  });
   // Saaz runs on East Africa Time (Africa/Kampala), whatever the visitor's device is set to
   var EAT = { timeZone: "Africa/Kampala" };
   function parts(d, o) { var r = {}; new Intl.DateTimeFormat("en-GB", Object.assign({}, EAT, o)).formatToParts(d).forEach(function (x) { r[x.type] = x.value; }); return r; }
