@@ -45,8 +45,8 @@ jobs:
         run: |
           echo "SAAZ_TEST=$RUNNER_TEMP/stk" >> "$GITHUB_ENV"
           echo "SAAZ_LOGS=$RUNNER_TEMP/logs" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "${{ env.PYTHON_VERSION }}", cache: pip, cache-dependency-path: tests/requirements.txt }
       - name: Install the stack
         run: |
@@ -59,7 +59,7 @@ jobs:
           python3 tests/run_suites.py --only "$SUITES" --repeat "$REPEAT"
       - name: Keep logs
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: flake-logs-${{ matrix.shard }}
           retention-days: 14
