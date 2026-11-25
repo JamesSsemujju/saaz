@@ -1,0 +1,13 @@
+// Production deploy from GitHub Actions (.github/workflows/deploy.yml): publishes ./site, the build CI made and tested.
+// No build command, on purpose: nothing is rebuilt between test and production. Cloudflare's own builds and PR previews use
+// wrangler.jsonc. name and compatibility_date must match it (checked by tools/ci/cloudflare_check.py).
+{
+  "name": "saaz",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./site"
+  },
+  // Stated, not left to defaults: production is served on saaz.jayssemujju.workers.dev, and version preview URLs stay on.
+  "workers_dev": true,
+  "preview_urls": true
+}

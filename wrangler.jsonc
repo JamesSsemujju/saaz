@@ -1,6 +1,7 @@
-// Cloudflare Workers Builds: serves the built site from the domain root.
-// GitHub Pages still serves docs/ from main at /saaz/ (src/data/site.json basePath). This build rebuilds docs/ with base "/"
-// inside Cloudflare's build only; the committed docs/ is unchanged. Checked by tools/ci/cloudflare_check.py.
+// Cloudflare Workers Builds: PR previews, and the build check on main. Serves the site from the domain root.
+// Production is published by GitHub Actions (deploy.yml) with wrangler.deploy.jsonc, from CI's tested build.
+// This config rebuilds docs/ with base "/" inside Cloudflare's build only; the committed docs/ is unchanged (/saaz/, for the
+// local test stack). Checked by tools/ci/cloudflare_check.py.
 {
   "name": "saaz",
   "compatibility_date": "2026-11-01",

@@ -52,13 +52,26 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: { python-version: "${{ env.PYTHON_VERSION }}" }
-      - name: Build with the commit's stamp
+      # Base path / (26 Nov 2026): production is the Cloudflare Worker serving the site from the domain root. The committed
+      # docs/ keeps /saaz/ for the local test stack; this artifact is the one Deploy publishes.
+      - name: Build with the commit's stamp, for Cloudflare
         run: |
           stamp="$(git log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M' HEAD) $(git rev-parse --short=7 HEAD)"
-          SAAZ_BUILD_STAMP="$stamp" python3 build.py
+          SAAZ_BUILD_STAMP="$stamp" SAAZ_BASE_PATH=/ python3 build.py
+          python3 tools/ci/cloudflare_check.py --site-dir docs
           python3 tools/ci/budgets.py
           python3 tools/ci/secret_scan.py docs
           python3 tools/ci/manifest.py write docs --commit "$GITHUB_SHA" --stamp "$stamp"
+      - uses: actions/setup-node@v5
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      # Proves Deploy's command works on this exact folder and builds nothing, without credentials or publishing.
+      - name: Cloudflare deploy dry run
+        run: |
+          cp -r docs site
+          npx --yes wrangler@4.168.0 deploy --config wrangler.deploy.jsonc --message "CI dry run" --dry-run --outdir "$RUNNER_TEMP/wrangler-out" 2>&1 | tee "$RUNNER_TEMP/dry-run.log"
+          if grep -q "custom build" "$RUNNER_TEMP/dry-run.log"; then echo "::error::wrangler ran a build. Deploy must publish CI's build unchanged."; exit 1; fi
+          grep -qi "dry run\|--dry-run" "$RUNNER_TEMP/dry-run.log" || { echo "::error::No dry-run confirmation from wrangler."; exit 1; }
+          rm -rf site
       - uses: actions/upload-artifact@v5
         with:
           name: site
