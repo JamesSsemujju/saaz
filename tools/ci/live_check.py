@@ -3,14 +3,22 @@ Run by Deploy after publishing (--expect-build) and by Monitor every few hours. 
 nothing that writes, sends or costs money (Ask Saaz is checked for being deployed, never asked a question).
   python3 tools/ci/live_check.py [--site URL] [--expect-build "2026-11-08 10:12 abc1234"] [--wait 300] [--local]
 --local skips the HTTPS checks (for the local stack at http://127.0.0.1:8777/saaz/)."""
-import argparse, json, re, sys, time, urllib.error, urllib.request
+import argparse, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--site", default="https://jamesssemujju.github.io/saaz/"); ap.add_argument("--expect-build")
+ap.add_argument("--site", default="https://saaz.jayssemujju.workers.dev/"); ap.add_argument("--expect-build")  # --site default: production, the Cloudflare Worker serving main
 ap.add_argument("--wait", type=int, default=0); ap.add_argument("--local", action="store_true")
 ap.add_argument("--json", help="also write the result here (Monitor keeps it, see tools/ci/slo_report.py)")
+ap.add_argument("--self-test", action="store_true", help="check the asset URL join for both site layouts, no network")
 a = ap.parse_args(); SITE = a.site.rstrip("/") + "/"
+if a.self_test:  # regression: assets were joined by splitting on /saaz/, which broke once production moved to / on Cloudflare
+    for site, page, ref, want in [("https://x.workers.dev/", "app/", "/assets/saaz.css", "https://x.workers.dev/assets/saaz.css"),
+                                  ("https://x.github.io/saaz/", "app/", "/saaz/assets/saaz.css", "https://x.github.io/saaz/assets/saaz.css"),
+                                  ("http://127.0.0.1:8777/saaz/", "", "assets/a.js", "http://127.0.0.1:8777/saaz/assets/a.js"),
+                                  ("https://x.workers.dev/", "app/", "app.js", "https://x.workers.dev/app/app.js")]:
+        got = urllib.parse.urljoin(site + page, ref); assert got == want, f"{site}{page} + {ref}: {got}, expected {want}"
+    print("live_check self-test: 4 checks passed"); sys.exit(0)
 SLOW = 3.0  # seconds: any single answer slower than this fails the check (a phone on 3G waits far longer than the server)
 results = []; timings = {}
 def check(name, ok, detail=""):
@@ -54,7 +62,7 @@ for path in ("", "app/", "how-it-works/"):
     p = Assets(); p.feed(html)
     for u in sorted(set(p.urls)):
         if u.startswith(("http://", "https://", "//", "data:")): continue
-        full = (SITE.split("/saaz/")[0] + u) if u.startswith("/") else (SITE + path + u)
+        full = urllib.parse.urljoin(SITE + path, u)  # works for /saaz/ (Pages, local stack) and / (Cloudflare)
         c, _, s, _ = get(full)
         if c != 200 or s >= SLOW: check(f"asset {u} from /{path}", False, f"HTTP {c} in {s:.2f}s")
     check(f"page /{path}: all {len(set(p.urls))} scripts and styles load", not [r for r in results if not r[0] and r[1].startswith("asset ") and f"/{path}" in r[1]])
