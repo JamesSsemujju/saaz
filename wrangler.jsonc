@@ -1,0 +1,13 @@
+// Cloudflare Workers Builds: serves the built site from the domain root.
+// GitHub Pages still serves docs/ from main at /saaz/ (src/data/site.json basePath). This build rebuilds docs/ with base "/"
+// inside Cloudflare's build only; the committed docs/ is unchanged. Checked by tools/ci/cloudflare_check.py.
+{
+  "name": "saaz",
+  "compatibility_date": "2026-11-01",
+  "build": {
+    "command": "SAAZ_BASE_PATH=/ python3 build.py"
+  },
+  "assets": {
+    "directory": "./docs"
+  }
+}

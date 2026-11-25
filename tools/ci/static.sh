@@ -58,6 +58,7 @@ step "unit tests: Edge Functions" "$DENO" test -q --allow-env --allow-read tests
 # 6. Production build: builds, every internal link resolves, layout tokens, security policy on every page
 step "production build" python3 build.py
 step "build output is committed (docs/ matches src/)" bash -c 'if [ -d .git ] && [ -z "${SAAZ_SKIP_DOCS_DIFF:-}" ]; then git diff --quiet -- docs ":!docs/assets/config.js" ":!docs/preview/assets/config.js" || { git diff --stat -- docs | tail -5; echo "docs/ differs from a fresh build: run python3 build.py and commit docs/"; exit 1; }; fi; echo "in step"'
+step "Cloudflare build (wrangler.jsonc, base /)" python3 tools/ci/cloudflare_check.py
 step "no stylesheet takes another's class names" python3 tools/ci/css_names.py
 step "weight budgets" python3 tools/ci/budgets.py
 step "security policy on every page" bash -c 'n=0; for f in $(find docs -name "*.html"); do grep -q "Content-Security-Policy" "$f" || { echo "no CSP: $f"; exit 1; }; n=$((n+1)); done; echo "$n pages"'
