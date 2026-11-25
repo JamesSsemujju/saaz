@@ -32,6 +32,21 @@ jobs:
           languages: ${{ matrix.language }}
           config-file: ./.github/codeql/codeql-config.yml
           queries: security-extended
+      # Private repo: GitHub code scanning is not available, so the upload fails ("Code scanning is not enabled for this
+      # repository"). The scan still runs; results stay in the run and tools/ci/sarif_gate.py fails the job on high or
+      # critical findings. Public repo: results upload to Security, Code scanning as before.
       - uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{ matrix.language }}"
+          upload: ${{ github.event.repository.private && 'never' || 'always' }}
+          output: codeql-results
+      - name: Fail on high or critical findings (private repo)
+        if: github.event.repository.private
+        run: python3 tools/ci/sarif_gate.py codeql-results
+      - name: Keep the results
+        if: github.event.repository.private && always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: codeql-sarif-${{ matrix.language }}
+          path: codeql-results
+          retention-days: 30
