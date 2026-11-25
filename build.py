@@ -309,7 +309,7 @@ def link_check(base):
 sys.path.insert(0, str(ROOT / "tools"))
 import check_layout
 if check_layout.main(): sys.exit("Fix the values above: use the tokens in src/styles/tokens.css.")
-base = site["basePath"]
+base = __import__("os").environ.get("SAAZ_BASE_PATH") or site["basePath"]
 real = load("data/cars.json")["cars"]
 sample = load("data/cars.sample.json")["cars"]
 build_site(DOCS, base, real, preview=False)
