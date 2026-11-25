@@ -126,4 +126,21 @@ test("table: an empty list says so across every column", () => {
   assert.match(S.table(["A", "B", "C"], []), /colspan='3'[^>]*>Nothing here\./);
   assert.match(S.table(["A"], ["<tr><td>1</td></tr>"]), /<td>1<\/td>/);
 });
+test("isEmail wants a full address; every email field refuses one without a domain ending", () => {
+  for (const ok of ["a@b.co", "ssemujjujames@saazinvestmentsltd.com", " pat.new@x.test ", "o'neil+saaz@mail.example.ug", "a@xn--80ak6aa92e.xn--p1ai"])
+    assert.equal(S.isEmail(ok), true, ok);
+  for (const bad of ["ssemujjujames@saazinvestmentsltd", "a@b", "a@b.c", "a@.com", "a@b..com", "@b.com", "a b@c.com", "a@@b.com", "", null])
+    assert.equal(S.isEmail(bad), false, String(bad));
+  // Regression 26 Nov 2026: the reset form took "name@company" and said a link was on its way. Any form, typed or pasted:
+  const S2 = load(), doc = S2.$("#app").ownerDocument;
+  S2.$("#app").innerHTML = "<form><input name='email' type='email' required><input name='name'></form>";
+  const em = S2.$("input[name=email]"), Ev = doc.defaultView.Event;
+  em.value = "ssemujjujames@saazinvestmentsltd"; em.dispatchEvent(new Ev("input", { bubbles: true }));
+  assert.equal(em.form.checkValidity(), false); assert.match(em.validationMessage, /full email address/);
+  em.value = "ssemujjujames@saazinvestmentsltd.com"; em.dispatchEvent(new Ev("change", { bubbles: true }));
+  assert.equal(em.form.checkValidity(), true);
+  em.value = ""; em.dispatchEvent(new Ev("input", { bubbles: true }));
+  assert.doesNotMatch(em.validationMessage, /full email address/, "empty is left to required, not our message");
+});
+
 // Framing is covered in the browser by tests/browser_csp_test.py (jsdom can't fake window.top).
