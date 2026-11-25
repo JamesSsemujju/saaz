@@ -24,6 +24,7 @@ step "Edge Functions type check" bash -c "for f in supabase/functions/*/index.ts
 
 step "GitHub workflows lint (actionlint)" bash -c "actionlint -shellcheck= .github/workflows/*.yml && echo \"\$(ls .github/workflows/*.yml | wc -l) workflows\""
 step "SLO and manifest arithmetic" bash -c "python3 tools/ci/slo_report.py --self-test && python3 tools/ci/manifest.py --self-test | tail -1"
+step "CodeQL SARIF gate" python3 tools/ci/sarif_gate.py --self-test
 
 # 3. Every database part is applied by the test database, or listed here with the reason it isn't
 step "every database part is tested" python3 - <<'EOF'
