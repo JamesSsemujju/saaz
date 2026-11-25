@@ -43,7 +43,8 @@ push / pull request ──► CI (.github/workflows/ci.yml)
                              db · edge · browser-a · browser-b · browser-c · audit (perf + overflow)
 main passes CI ──────► Deploy (.github/workflows/deploy.yml)
                           download that run's "site" → manifest check (same commit, no file changed)
-                          → GitHub Pages (optional approval) → live check: that stamp, pages, assets, HTTPS, database
+                          → Cloudflare Worker saaz (wrangler.deploy.jsonc, no rebuild) → live check: that stamp, pages,
+                          assets, HTTPS, database. (GitHub Pages until 26 Nov 2026; it was never switched on.)
 push / weekly ───────► CodeQL (codeql.yml): JS/TS, Python and workflow security scan → Security tab
 weekly ──────────────► Dependabot: one pull request per ecosystem with updates; CI runs on each
 every 30 minutes ────► Monitor (monitor.yml): the live check, with timings. A failure emails James
@@ -199,7 +200,7 @@ A check that cannot run is reported with the reason and the risk left. A failed 
 `bash ~/Desktop/Saaz/saaz/tools/ship.sh`. Quick gate, then commit and push. Watch Actions: CI, then Deploy. Done when Deploy is green.
 
 ### Roll back the site (about a minute)
-GitHub, Actions, Deploy, Run workflow, ci_run = the id of the CI run whose Deploy was last green (the number at the end of that CI run's address). Deploy checks it was a green CI run of `main`, checks the build's manifest and publishes that exact tested build again, without touching `main`. Builds are kept 90 days. Then fix forward and ship again. Database changes are separate (next runbook). No part drops or renames a column (Certain, grep of parts 1 to 31), so an older site reads a newer database. Four functions were replaced with new arguments (parts 25 and 26): rolling the site back past those parts would break announcements and submitting a car. Rule from now on: a part keeps the old signature working for one release (expand, then contract), so any build from the last 90 days runs on the current database.
+GitHub, Actions, Deploy, Run workflow, ci_run = the id of the CI run whose Deploy was last green (the number at the end of that CI run's address). Deploy checks it was a green CI run of `main`, checks the build's manifest and publishes that exact tested build again, without touching `main`. Builds are kept 90 days; builds made before 26 Nov 2026 have base path /saaz/ and Deploy refuses them. Second route: Cloudflare, Workers & Pages, saaz, Deployments, previous version, Rollback (it does not check CI). Then fix forward and ship again. Database changes are separate (next runbook). No part drops or renames a column (Certain, grep of parts 1 to 31), so an older site reads a newer database. Four functions were replaced with new arguments (parts 25 and 26): rolling the site back past those parts would break announcements and submitting a car. Rule from now on: a part keeps the old signature working for one release (expand, then contract), so any build from the last 90 days runs on the current database.
 
 ### Roll back a database part
 Each part is written to be safe to re-run; a part that changes a function is undone by running the previous definition (the earlier part that created it, or a `marketplace_NN_rollback_*.sql` written for the occasion and tested locally first). Never edit live by hand: it shows up as drift.
@@ -234,7 +235,7 @@ Monitor emails on failure. Check status.supabase.com and githubstatus.com. If it
 | | Development and test | Production |
 |---|---|---|
 | Database | Local Postgres from the parts (CI and this workspace) | Supabase project dkxyvlkhpnajbpethwqb |
-| Site | Local copy, pointed at the stand-ins | GitHub Pages |
+| Site | Local copy at /saaz/, pointed at the stand-ins | Cloudflare Worker saaz, https://saaz.jayssemujju.workers.dev/ (base path /) |
 | Data | Made up by each test, fresh per suite | Real |
 
 Tests never touch production. Production is only read (backup, drift, live check). There is no staging copy of Supabase; a second free Supabase project could be one (decision for James).
@@ -242,7 +243,7 @@ Tests never touch production. Production is only read (backup, drift, live check
 ## 10. Risks, in order
 
 1. No backup exists until the Backup secrets are added (Certain). The Free plan has none.
-2. Until Pages is switched to GitHub Actions, a push still goes live without CI (Certain).
+2. Until Cloudflare's production deploy command is `npx wrangler versions upload` and `CLOUDFLARE_API_TOKEN` is set, a push to main still goes live without CI (Certain, 25 Nov 2026 verification). The tests run against a /saaz/ copy, not the / build that goes live; cloudflare_check and the live check after deploy cover the difference.
 3. Live Edge Functions are older than the repo: ask-saaz without the address fix (cost of Ask Saaz can be pushed up), invite-user with an unpinned library and any-origin calls (Certain).
 4. Photos are not backed up (Certain). Next step: a nightly copy of the car-photos bucket.
 5. Errors people hit in the browser are not collected until part 31 is run (Certain). Written and tested (db_activation_test, browser_guide_test).
@@ -254,11 +255,11 @@ Tests never touch production. Production is only read (backup, drift, live check
 ## 11. What James does once (in this order)
 
 1. Ship this zip with `ship.sh` (it carries `.github/`).
-2. GitHub repo, Settings, Pages, Build and deployment, Source: GitHub Actions.
+2. Cloudflare API token (Account, Workers Scripts, Edit, this account only) as the Actions secret `CLOUDFLARE_API_TOKEN`; then Cloudflare, saaz, Settings, Builds, Production tab, Deploy command `npx wrangler versions upload` (see the top of deploy.yml). Replaces the GitHub Pages step: Pages is not production.
 3. Settings, Secrets and variables, Actions: add `SUPABASE_DB_URL` (Supabase, Connect, Session pooler string with the password) and `BACKUP_PASSPHRASE` (invent one; keep it in your password manager). Then Actions, Backup, Run workflow, and check it goes green.
 4. Redeploy `ask-saaz` and `invite-user` from `supabase/functions/*/index.ts`.
 5. Supabase, Authentication, Attack Protection: the settings in `Saaz_AuthProtection_2026-11-11.md` (leaked password protection needs the Pro plan).
 6. Settings, Rules, Rulesets, New branch ruleset for `main`: block force pushes and deletion. (Requiring pull requests and green checks before merging is in Saaz_EngineeringMaturity_2026-11-08.md, for when a second person commits.)
 7. Settings, Code security: turn on secret scanning and push protection, and Dependabot alerts. Leave CodeQL "default setup" off: codeql.yml is the setup.
-8. Optional: Settings, Environments, github-pages, Required reviewers: James. Each deploy then waits for his click.
+8. Optional: an approval click before each deploy needs a GitHub environment with required reviewers, which on a private personal repo Likely needs GitHub Pro (decide with the `main` protection, go-live checklist E2).
 9. Run part 31 (activation and browser errors) in the SQL Editor after reading it.

@@ -1,14 +1,17 @@
 # Deploy: the live site changes only when CI has passed on that exact commit, and only with the build CI tested.
-# - Push to main: CI builds the site once ("Build once", artifact "site") and runs every suite. When all pass, this workflow
-#   downloads that artifact, checks its manifest (same commit, every file's sha256 unchanged), publishes it to GitHub Pages
-#   and checks the live site serves that build. Nothing is rebuilt between test and production.
+# - Push to main: CI builds the site once ("Build once", artifact "site", base path /) and runs every suite. When all pass,
+#   this workflow downloads that artifact, checks its manifest (same commit, every file's sha256 unchanged), publishes it to
+#   the Cloudflare Worker "saaz" with wrangler.deploy.jsonc (no build command) and checks the live site serves that build.
+#   Nothing is rebuilt between test and production.
 # - Roll back: Actions, Deploy, "Run workflow", ci_run = the id of an earlier green CI run on main (its address ends in
 #   /actions/runs/<id>). That run's tested build is published again in about a minute; main is not changed. Builds are kept
-#   90 days. Fix forward afterwards.
-# - Production approval (optional, James): Settings, Environments, github-pages, Required reviewers. Each deploy then waits for
-#   a click before publishing.
-# One-time setting (James): Settings, Pages, Build and deployment, Source: "GitHub Actions". Until then Pages keeps serving
-# docs/ from main and the publish step fails with a clear message.
+#   90 days. Builds made before 26 Nov 2026 have base path /saaz/ and are refused (they would publish a site whose links 404).
+#   Second route: Cloudflare, Workers & Pages, saaz, Deployments, pick the previous version, Rollback.
+# One-time settings (James):
+# - GitHub, Settings, Secrets and variables, Actions: secret CLOUDFLARE_API_TOKEN (Cloudflare, My Profile, API Tokens, a
+#   custom token with Account, Workers Scripts, Edit, for this account only). Until then publish fails with a clear message.
+# - Cloudflare, saaz, Settings, Builds, Production tab: Deploy command `npx wrangler versions upload`. Cloudflare then still
+#   builds main and posts its check, but only this workflow puts a build live. Previews keep their own settings.
 name: Deploy
 on:
   workflow_run:
@@ -23,17 +26,19 @@ on:
 permissions:
   contents: read
   actions: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
+  group: production
   cancel-in-progress: false
+env:
+  NODE_VERSION: "22"
+  WRANGLER_VERSION: "4.168.0"
+  CLOUDFLARE_ACCOUNT_ID: 3f502feceb264c35d10d249a51c8a0e4   # an identifier, not a secret (Cloudflare docs)
 jobs:
-  fetch:
-    name: Fetch the tested build
+  publish:
+    name: Publish the tested build to Cloudflare
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     outputs:
       stamp: ${{ steps.check.outputs.stamp }}
       sha: ${{ steps.check.outputs.sha }}
@@ -59,37 +64,35 @@ jobs:
           path: site
           run-id: ${{ steps.run.outputs.id }}
           github-token: ${{ github.token }}
-      - name: Check the build is the one CI tested
+      - name: Check the build is the one CI tested, built for Cloudflare
         id: check
         run: |
           python3 tools/ci/manifest.py verify site --commit "${{ steps.run.outputs.sha }}"
+          python3 tools/ci/cloudflare_check.py --site-dir site
           stamp=$(python3 -c 'import json;print(json.load(open("site/build-manifest.json"))["stamp"])')
           echo "stamp=$stamp" >> "$GITHUB_OUTPUT"; echo "sha=${{ steps.run.outputs.sha }}" >> "$GITHUB_OUTPUT"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with: { path: site }
-
-  publish:
-    needs: fetch
-    runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/setup-node@v5
+        with: { node-version: "${{ env.NODE_VERSION }}" }
+      - name: Publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SHA: ${{ steps.run.outputs.sha }}
+        run: |
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Add the CLOUDFLARE_API_TOKEN secret (see the top of deploy.yml)."; exit 1; }
+          npx --yes "wrangler@$WRANGLER_VERSION" deploy --config wrangler.deploy.jsonc --message "CI ${SHA:0:7}" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          if grep -q "custom build" "$RUNNER_TEMP/deploy.log"; then echo "::error::wrangler ran a build. Production must get CI's build unchanged."; exit 1; fi
 
   verify:
     name: Live check after publishing
-    needs: [fetch, publish]
+    needs: publish
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - name: Check the live site serves this build
-        run: python3 tools/ci/live_check.py --expect-build "${{ needs.fetch.outputs.stamp }}" --wait 300
+        run: python3 tools/ci/live_check.py --expect-build "${{ needs.publish.outputs.stamp }}" --wait 300
       - name: If this fails
         if: failure()
         run: |
-          echo "::error::The live site did not pass its check after publishing ${{ needs.fetch.outputs.sha }}."
+          echo "::error::The live site did not pass its check after publishing ${{ needs.publish.outputs.sha }}."
           echo "Roll back: Actions, Deploy, Run workflow, ci_run = the last CI run whose Deploy passed. See the engineering standard, Rollback."

@@ -57,9 +57,9 @@ Evidence was collected on 25 Nov 2026 by Claude, read-only, unless the line says
 
 | # | Item | Status | Blocks | Owner | Evidence or next step |
 |---|---|---|---|---|---|
-| E1 | Only builds that passed CI reach production | OPEN | Yes | DECISION | Cloudflare deploys every push to `main` straight away, without waiting for CI. Plan step 4: turn off Cloudflare production builds and deploy the tested build from the Deploy workflow with `wrangler deploy` (needs a `CLOUDFLARE_API_TOKEN` secret). |
+| E1 | Only builds that passed CI reach production | OPEN | Yes | Claude, James | Built in `feat/ci-gated-cloudflare-deploy`: CI builds once with base /, Deploy publishes that build with `wrangler.deploy.jsonc` after every suite passes. Live only after James adds `CLOUDFLARE_API_TOKEN` and sets Cloudflare's production deploy command to `npx wrangler versions upload`. |
 | E2 | `main` protected | OPEN | Yes | DECISION | `protected=false`. GitHub: "Upgrade to GitHub Pro or make this repository public to enable this feature." Pro is Likely the cheapest route. Then: PR required, required checks, no force push, no deletion. |
-| E3 | Roll back in a minute | UNKNOWN | Yes | Claude | The rollback runbook is for GitHub Pages. On Cloudflare: Deployments, pick the previous version, Rollback. Write it into the runbook and try it once before launch. |
+| E3 | Roll back in a minute | OPEN | Yes | Claude | Runbook updated for Cloudflare (Deploy with an earlier `ci_run`, or Cloudflare Deployments, Rollback). Try it once after E1 is live. |
 | E4 | CodeQL runs on every change | DONE | No | Claude | Private repo: scans run and fail the job on high or critical findings (PR #4). Bump the action to v4 before December 2026. |
 | E5 | Flaky test fixed | OPEN | No | Claude | `browser_reports_2_test` fails when it runs across Kampala midnight (Likely). |
 
