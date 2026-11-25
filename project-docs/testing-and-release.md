@@ -33,6 +33,8 @@ All results from 17 Oct 2026, on the local test stack (see `tests/README.md`). T
 
 ## Release checklist
 
+26 Nov 2026: superseded by `Saaz_GoLiveChecklist_2026-11-26.md`, which is current for Cloudflare. Kept below for the record.
+
 Done:
 - [x] Marketplace schema parts 1 to 5 live, checked read-only
 - [x] Part 6 audit fixes applied to live 17 Oct 2026 (James approved); checked: 5 triggers, 4 new functions, 9 functions on East Africa Time, photo limit 2 MB
