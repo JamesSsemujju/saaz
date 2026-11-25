@@ -15,6 +15,8 @@ if cfg.get("assets", {}).get("directory") not in ("./docs", "docs"):
 cmd = cfg.get("build", {}).get("command", "")
 if "SAAZ_BASE_PATH=/ " not in cmd or "build.py" not in cmd:
     problems.append("wrangler.jsonc build.command must run build.py with SAAZ_BASE_PATH=/")
+if "previews" not in cfg:  # Workers Builds 81a46c16: `wrangler preview` failed, config missing a `previews` block
+    problems.append("wrangler.jsonc needs a previews block (branch builds run wrangler preview)")
 if not cfg.get("compatibility_date"):
     problems.append("wrangler.jsonc needs compatibility_date")
 if problems:

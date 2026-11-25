@@ -9,5 +9,7 @@
   },
   "assets": {
     "directory": "./docs"
-  }
+  },
+  // Branch and PR builds run `npx wrangler preview`, which refuses to run without this block.
+  "previews": {}
 }
