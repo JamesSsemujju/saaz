@@ -70,6 +70,16 @@
   S.$ = function (sel, root) { return (root || document).querySelector(sel); };
   S.$$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   S.form = function (f) { var o = {}; new FormData(f).forEach(function (v, k) { o[k] = typeof v === "string" ? v.trim() : v; }); return o; };
+  // A full email address: name@domain.ending. The browser's own type='email' check accepts "name@company" with no ending,
+  // and the reset form then said "a link is on its way" for an address no email can reach (26 Nov 2026).
+  S.isEmail = function (s) { return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.([A-Za-z]{2,}|xn--[A-Za-z0-9-]+)$/.test(String(s == null ? "" : s).trim()); };
+  // Every email field in every form, now and later: the browser blocks the submit and shows this message until it is fixed.
+  S.checkEmailField = function (el) {
+    if (!el || el.type !== "email") return;
+    var v = el.value.trim();
+    el.setCustomValidity(v && !S.isEmail(v) ? "Enter the full email address, like name@example.com" : "");
+  };
+  ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { S.checkEmailField(e.target); }, true); });
   S.device = function () {
     try { var d = localStorage.getItem("saaz-device"); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("saaz-device", d); } return d; }
     catch (e) { return null; }

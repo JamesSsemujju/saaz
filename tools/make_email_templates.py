@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Make the 6 Saaz Supabase Auth email templates from supabase/email-templates/email-config.json.
 
-Usage:  python3 tools/make_email_templates.py
+Usage:  python3 tools/make_email_templates.py           write the files
+        python3 tools/make_email_templates.py --check   static gate: files match the config, links point at production
 Writes supabase/email-templates/{confirm-signup,invite-user,reset-password,change-email}.html.
 Paste each into Supabase: Authentication > Emails > Templates.
 Email apps ignore most CSS, so everything is tables with inline styles. Images load from the live site (image_base).
 """
-import html, json
+import html, json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -123,6 +124,19 @@ TEMPLATES = {
         "Enter this code in Saaz to finish changing your password or other sensitive details.",
         "", "If you didn't try to change anything, change your password. Never share this code; Saaz will never ask you for it.", None, True),
 }
+if "--check" in sys.argv:
+    # Regression 26 Nov 2026: production moved to Cloudflare but every email still linked to and loaded its logo from the
+    # dead GitHub Pages address, so reset links opened a dead page. Every link and image must use production's address.
+    prod = re.search(r'"--site", default="([^"]+)"', (ROOT / "tools/ci/live_check.py").read_text()).group(1).rstrip("/") + "/"
+    probs = [f'{k} is {CFG[k]}, not on production {prod}' for k in ("site_url", "image_base", "app_url") if not CFG[k].startswith(prod)]
+    for name, t in TEMPLATES.items():
+        text = (OUT / name).read_text(encoding="utf-8")
+        if text != page(*t): probs.append(f"{name} differs from email-config.json: run python3 tools/make_email_templates.py")
+        probs += [f"{name} uses {u}" for u in re.findall(r'(?:href|src)="(https?://[^"]+)"', text)
+                  if "saaz" in u.split("/")[2] and not u.startswith(prod)]
+    if probs: sys.exit("; ".join(probs[:10]))
+    print(f"{len(TEMPLATES)} email templates in step, every Saaz link on {prod}")
+    sys.exit(0)
 prepare_icons()
 for name, t in TEMPLATES.items():
     (OUT / name).write_text(page(*t), encoding="utf-8")
