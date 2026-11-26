@@ -150,6 +150,9 @@ test("inspection table links an inspection ID only when there is one", async () 
   await S3.loadInspections("ins", "x");
   const hrefs = [...S3.$$("#ins a").map(a => a.getAttribute("href"))];   // a Node array: jsdom's arrays never deep-equal Node's
   assert.deepEqual(hrefs, ["#/inspection/SZR-2026-000001"]);   // never "#/inspection/" (a page that doesn't exist)
+  // and every row keeps all 7 columns (a misplaced comment once cut the row short; deno lint caught it, this test now does too)
+  assert.deepEqual([...S3.$$("#ins tbody tr").map(tr => tr.children.length)], [7, 7]);
+  assert.match(S3.$("#ins tbody tr").textContent, /General/);
 });
 
 // Framing is covered in the browser by tests/browser_csp_test.py (jsdom can't fake window.top).
