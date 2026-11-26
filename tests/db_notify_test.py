@@ -5,7 +5,7 @@ kept with its reason; email held until a sender exists), admin channel overrides
 tries, number changed, verified), preferences, announcements (audience, consent, quiet hours, cost estimate, full admins),
 opt-outs, retry, and that visitors and other people can't reach any of it.
 Run: python3 tests/db_notify_test.py  (after tests/stack/reset.sh)"""
-import json, psycopg2, admin_session, sys
+import datetime, json, psycopg2, admin_session, sys
 conn = psycopg2.connect(host="/var/tmp/saazpg", port=5433, user="postgres", dbname=sys.argv[1] if len(sys.argv) > 1 else "sb")
 cur = conn.cursor()
 passed = failed = 0
@@ -162,7 +162,8 @@ h = su("select extract(hour from next_try_at at time zone 'Africa/Kampala') from
 check("announcement SMS waits for 08:00 to 20:00 EAT", 8 <= h <= 19, h)
 check("an announcement notice doesn't also fan out as an alert", su("select count(*) from outbox where kind='announcement' and purpose='alert'")[0][0] == 0)
 night = su("select sms_send_window('2026-11-03 21:30:00+03'), sms_send_window('2026-11-04 06:00:00+03'), sms_send_window('2026-11-04 12:00:00+03')")[0]
-check("quiet hours: 21:30 waits to 08:00 next day, 06:00 waits to 08:00, noon goes now", [str(x) for x in night] == ["2026-11-04 05:00:00+00:00", "2026-11-04 05:00:00+00:00", "2026-11-04 09:00:00+00:00"], night)
+# Compared in UTC: the text form follows the server's TimeZone, so a laptop on Kampala time failed a correct answer (26 Nov 2026)
+check("quiet hours: 21:30 waits to 08:00 next day, 06:00 waits to 08:00, noon goes now", [str(x.astimezone(datetime.timezone.utc)) for x in night] == ["2026-11-04 05:00:00+00:00", "2026-11-04 05:00:00+00:00", "2026-11-04 09:00:00+00:00"], night)
 su("update settings set value='2'::jsonb where key='sms_max_audience'")
 check("audience cap holds", "limit" in (err(A, "select admin_announce('all', null, '{app}', 'Saaz is open this weekend.', null)") or ""))
 su("update settings set value='20000'::jsonb where key='sms_max_audience'")

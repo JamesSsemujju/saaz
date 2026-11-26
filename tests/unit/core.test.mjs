@@ -143,4 +143,13 @@ test("isEmail wants a full address; every email field refuses one without a doma
   assert.doesNotMatch(em.validationMessage, /full email address/, "empty is left to required, not our message");
 });
 
+test("inspection table links an inspection ID only when there is one", async () => {
+  const S3 = load(), box = S3.$("#toast").ownerDocument.createElement("div");   // outside #app, which the router redraws
+  box.id = "ins"; S3.$("#toast").ownerDocument.body.appendChild(box);
+  S3.rpc = () => Promise.resolve([{ doc_no: null, scope_name: "General" }, { doc_no: "SZR-2026-000001", scope_name: "General" }]);
+  await S3.loadInspections("ins", "x");
+  const hrefs = [...S3.$$("#ins a").map(a => a.getAttribute("href"))];   // a Node array: jsdom's arrays never deep-equal Node's
+  assert.deepEqual(hrefs, ["#/inspection/SZR-2026-000001"]);   // never "#/inspection/" (a page that doesn't exist)
+});
+
 // Framing is covered in the browser by tests/browser_csp_test.py (jsdom can't fake window.top).
