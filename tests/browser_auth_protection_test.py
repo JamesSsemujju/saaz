@@ -82,7 +82,11 @@ try:
         if c.locator("input[name=mobile]").count(): c.fill("input[name=mobile]", "+256700000000")
         c.click("#f button:not([type=button])"); until(c, "!location.hash.startsWith('#/signup') || (document.querySelector('#err') || {}).textContent || /Check your email/.test(document.body.innerText)")
         check("CAPTCHA on: creating an account works", sql("select count(*) from auth.users where email='pat.new@x.test'")[0][0] == 1, c.inner_text("#view")[:200])
-        go(c, "#/forgot", "input[name=email]"); c.fill("input[name=email]", U); c.click("#f button"); until(c, "/Check your email|didn't pass/.test(document.body.innerText)")
+        # Regression 26 Nov 2026: "name@company" (no .com) passed the browser's check and the popup said a link was on its way
+        go(c, "#/forgot", "input[name=email]"); nr = c.evaluate("+sessionStorage.tsN || 0"); c.fill("input[name=email]", "pat@company"); c.click("#f button")
+        check("an address with no domain ending is refused before anything is sent", "full email address" in c.evaluate("document.querySelector('#f input[name=email]').validationMessage")
+              and "Check your email" not in c.inner_text("body") and c.evaluate("+sessionStorage.tsN || 0") == nr, c.inner_text("body")[:200])
+        c.fill("input[name=email]", U); c.click("#f button"); until(c, "/Check your email|didn't pass/.test(document.body.innerText)")
         check("CAPTCHA on: the reset email is sent", "Check your email" in c.inner_text("body"))
         check("each attempt draws a new check (one token per attempt)", c.evaluate("+sessionStorage.tsN || 0") >= n0 + 2, c.evaluate("+sessionStorage.tsN || 0"))
         f = page("1x00000000000000000000AA"); go(f, "#/signin", "input[name=email]"); f.evaluate("window.__tsFail = true")

@@ -70,6 +70,16 @@
   S.$ = function (sel, root) { return (root || document).querySelector(sel); };
   S.$$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   S.form = function (f) { var o = {}; new FormData(f).forEach(function (v, k) { o[k] = typeof v === "string" ? v.trim() : v; }); return o; };
+  // A full email address: name@domain.ending. The browser's own type='email' check accepts "name@company" with no ending,
+  // and the reset form then said "a link is on its way" for an address no email can reach (26 Nov 2026).
+  S.isEmail = function (s) { return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.([A-Za-z]{2,}|xn--[A-Za-z0-9-]+)$/.test(String(s == null ? "" : s).trim()); };
+  // Every email field in every form, now and later: the browser blocks the submit and shows this message until it is fixed.
+  S.checkEmailField = function (el) {
+    if (!el || el.type !== "email") return;
+    var v = el.value.trim();
+    el.setCustomValidity(v && !S.isEmail(v) ? "Enter the full email address, like name@example.com" : "");
+  };
+  ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function (e) { S.checkEmailField(e.target); }, true); });
   S.device = function () {
     try { var d = localStorage.getItem("saaz-device"); if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("saaz-device", d); } return d; }
     catch (e) { return null; }
@@ -302,7 +312,8 @@
     return S.rpc("car_inspections", { p_listing: listingId }).then(function (rows) {
       var el = S.$("#" + id); if (!el) return;
       el.innerHTML = rows.length ? "<div class='tablewrap'><table class='tbl'><thead><tr><th>Inspection ID</th><th>Type</th><th>Garage</th><th>Inspector</th><th>Status</th><th>Result</th><th>Saaz</th></tr></thead><tbody>" + rows.map(function (x) {
-        return "<tr><td><a href='#/inspection/" + S.esc(x.doc_no) + "'>" + S.esc(x.doc_no || "") + "</a>" + (x.verify_code ? " · <a href='#/report/" + S.esc(x.verify_code) + "'>report</a>" : "") + "</td><td>" + S.esc(x.scope_name || "") + "</td><td>" + S.esc(x.garage || "") + "</td><td>" + S.esc(x.inspector || "") + "</td><td>" + S.inspChip(x.status) +
+        // No inspection ID, no link (it would open a missing page)
+        return "<tr><td>" + (x.doc_no ? "<a href='#/inspection/" + S.esc(x.doc_no) + "'>" + S.esc(x.doc_no) + "</a>" : "") + (x.verify_code ? " · <a href='#/report/" + S.esc(x.verify_code) + "'>report</a>" : "") + "</td><td>" + S.esc(x.scope_name || "") + "</td><td>" + S.esc(x.garage || "") + "</td><td>" + S.esc(x.inspector || "") + "</td><td>" + S.inspChip(x.status) +
           "<small> " + S.day(x.issued_at || x.started_at) + "</small></td><td>" + (x.verdict ? S.esc(S.label(x.verdict)) + " " + x.score : "") + "</td><td>" + (x.saaz_stance === "object" ? "<span class='chip s-flag'>Objected</span>" : x.saaz_stance === "support" ? "<span class='chip s-pass'>Supported</span>" : "") + "</td></tr>";
       }).join("") + "</tbody></table></div><p class='note'>" + rows.length + " inspection" + (rows.length === 1 ? "" : "s") + " of this car, each with its own ID.</p>" : "<p class='note'>No inspections yet.</p>";
     }).catch(function (e) { var el = S.$("#" + id); if (el) el.innerHTML = "<p class='note'>" + S.esc(S.friendly(e)) + "</p>"; });
