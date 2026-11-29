@@ -60,6 +60,11 @@
   --card:208px;                  /* BA-0008: narrowest a listing card gets; the grid fits as many as the width allows */
   --doc:820px;                   /* documents (the inspection report) and wide forms */
   --radius:12px; --radius-sm:8px; --radius-pill:999px;
+  /* pills (29 Nov 2026, design foundations): radius = height / 2, never 999px when there is text inside.
+     The round ends cut the corners, so text looks closer to the edge than its padding: add r·(1 − π/4) ≈ 0.2146·r.
+     text edge = padding + height / 2 * var(--pill-strip). An icon at the end sits (height − icon) / 2 from the edge.
+     Written as a number, not pi, so older Android WebViews compute it. tools/check_layout.py checks padded pills use it. */
+  --pill-strip:0.2146;
   /* links (7 Nov 2026): the underline that draws under a title link, and the fade that brightens other links */
   --link-draw:340ms; --link-ease:cubic-bezier(.65,0,.35,1); --link-fade:200ms; --link-line:1px;
 }

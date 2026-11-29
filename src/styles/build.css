@@ -1,6 +1,6 @@
 /* build.css: the private Build Assistant (only drawn for admins the database allows; see build-assistant.js). Tokens only. */
 .ba{font-size:var(--fs-sm);line-height:var(--lh-sm)}
-.ba-launch{position:fixed;left:var(--sp-4);bottom:var(--sp-4);z-index:60;min-height:var(--control-sm);padding:0 var(--sp-4);border:1px solid var(--navy);border-radius:var(--radius-pill);background:var(--white);color:var(--navy);font:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.ba-launch{position:fixed;left:var(--sp-4);bottom:var(--sp-4);z-index:60;min-height:var(--control-sm);padding:0 calc(var(--sp-4) + var(--control-sm) / 2 * var(--pill-strip));border:1px solid var(--navy);border-radius:calc(var(--control-sm) / 2);background:var(--white);color:var(--navy);font:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12)}
 .ba-launch[aria-expanded=true]{background:var(--navy);color:var(--white)}
 .ba-panel{position:fixed;z-index:60;right:var(--sp-4);bottom:var(--sp-4);width:min(400px,calc(100vw - 2 * var(--sp-4)));max-height:calc(100vh - var(--header) - 2 * var(--sp-4));display:flex;flex-direction:column;background:var(--white);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 14px 40px rgba(0,0,0,.18)}
 .ba-head{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--line)}
@@ -13,13 +13,13 @@
 .ba-body>*{margin:0}
 .ba-editor{min-height:calc(var(--control) * 2);max-height:40vh;overflow:auto;overscroll-behavior:contain;padding:var(--sp-3);border:1px solid var(--field);border-radius:var(--radius-sm);font-size:var(--fs-md);line-height:var(--lh-md);white-space:pre-wrap;overflow-wrap:anywhere}
 .ba-editor:focus{outline:3px solid var(--focus);outline-offset:1px}
-.ba-chip{display:inline-flex;align-items:center;gap:var(--sp-1);padding:0 var(--sp-1) 0 var(--sp-2);border-radius:var(--radius-pill);background:var(--navy);color:var(--white);font-family:var(--mono);font-size:var(--fs-sm);line-height:var(--lh-sm);white-space:nowrap;user-select:all}
+.ba-chip{display:inline-flex;align-items:center;gap:0;padding:0 0 0 calc(var(--sp-2) + var(--lh-sm) / 2 * var(--pill-strip));border-radius:calc(var(--lh-sm) / 2);background:var(--navy);color:var(--white);font-family:var(--mono);font-size:var(--fs-sm);line-height:var(--lh-sm);white-space:nowrap;user-select:all}
 .ba-chip[data-stab=unstable]{background:var(--warn-bg);color:var(--warn-ink)}
 .ba-chip.flash{outline:3px solid var(--focus)}
-.ba-chip button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0 var(--sp-1)}
+.ba-chip button{display:grid;place-items:center;width:var(--lh-sm);height:var(--lh-sm);border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0}  /* the × is the end icon: a square as tall as the chip, so it is centred in the round end */
 .ba-confirm{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);background:var(--warn-bg);border-radius:var(--radius-sm)}
 .ba-switch{min-height:var(--control-sm)}
-.ba-modebar{position:fixed;z-index:59;left:50%;bottom:var(--sp-4);transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);max-width:calc(100vw - 2 * var(--sp-4));padding:var(--sp-1) var(--sp-4);background:var(--navy);color:var(--white);border-radius:var(--radius-pill)}
+.ba-modebar{position:fixed;z-index:59;left:50%;bottom:var(--sp-4);transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);max-width:calc(100vw - 2 * var(--sp-4));padding:var(--sp-1) calc(var(--sp-4) + (var(--control-sm) + 2 * var(--sp-1)) / 2 * var(--pill-strip));background:var(--navy);color:var(--white);border-radius:calc((var(--control-sm) + 2 * var(--sp-1)) / 2)}  /* one row: Stop (--control-sm) plus --sp-1 above and below */
 .ba-modebar .btn.text{color:var(--white)}
 .ba-modebar .badge{background:var(--white);color:var(--navy)}
 .ba-outline{position:fixed;z-index:58;pointer-events:none;outline:2px dashed var(--focus);outline-offset:2px;border-radius:var(--radius-sm)}
@@ -37,7 +37,7 @@
 @media(max-width:767px){
   .ba-panel{left:0;right:0;bottom:0;width:auto;max-height:70vh;border-radius:var(--radius) var(--radius) 0 0}
   .ba-launch{bottom:var(--sp-4)}
-  .ba-modebar{top:auto;bottom:calc(var(--control) + 2 * var(--sp-4));border-radius:var(--radius)}
+  .ba-modebar{top:auto;bottom:calc(var(--control) + 2 * var(--sp-4));border-radius:var(--radius);padding:var(--sp-1) var(--sp-4)}  /* wraps to rows on a phone: a rounded box, not a pill, so plain padding */
   /* while selecting on a phone, keep the sheet short so most of the page stays visible to tap */
   .ba-annotating .ba-panel{max-height:45vh}
   .ba-annotating .ba-editor{max-height:16vh}

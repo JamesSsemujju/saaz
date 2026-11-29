@@ -17,7 +17,7 @@ STY = ROOT / "src" / "styles"
 SPACE = re.compile(r"^(margin|padding|gap|row-gap|column-gap|top|right|bottom|left|inset)(-.+)?$")
 TYPE = {"font-size", "line-height"}
 WIDE = {"max-width", "width", "min-width"}
-OK_SPACE = r"--sp-\d|--gutter|--col-gap|--section|--section-compact|--header|--areabar|--control|--control-sm"
+OK_SPACE = r"--sp-\d|--gutter|--col-gap|--section|--section-compact|--header|--areabar|--control|--control-sm|--lh-[\w]+|--pill-strip"
 OK_TYPE = r"--fs-[\w]+|--lh-[\w]+"
 OK_WIDE = r"--container|--narrow|--measure|--doc|--rail|--gutter|--sp-\d|--col-gap"
 BREAKPOINTS = {("min","768"),("min","1024"),("min","1280"),("max","767"),("max","1023"),("max","1279")}
@@ -95,8 +95,40 @@ def scan_scroll_boxes(path):
             out.append(f"{path.relative_to(ROOT)}:{text.count(chr(10), 0, m.start(2)) + 1}: scroll box without overscroll-behavior: {m.group(1).strip()[-60:]}")
     return out
 
+def scan_pills(path):
+    """29 Nov 2026 (design foundations): a pill with text inside reads true only when its padding adds the strip the round
+    ends cut off (height / 2 * var(--pill-strip)), and its radius is half its height, not 999px. A rule with a fully round
+    radius and side padding that skips the strip is a finding. Round shapes with no padding (dots, tracks, avatars) are fine."""
+    out = []
+    text = re.sub(r"/\*.*?\*/", lambda m: " " * len(m.group(0)), path.read_text(encoding="utf-8"), flags=re.S)
+    for m in re.finditer(r"([^{}]*)\{([^{}]*)\}", text):
+        body = m.group(2)
+        rad = re.search(r"border-radius\s*:\s*([^;]+)", body)
+        if not rad: continue
+        r = rad.group(1)
+        if not re.search(r"--radius-pill|\b999+px|/\s*2\s*\)", r): continue
+        for prop, val in re.findall(r"(padding(?:-inline|-left|-right|-inline-start|-inline-end)?)\s*:\s*([^;]+)", body):
+            parts, depth, cur = [], 0, ""
+            for ch in val.strip():   # split on spaces outside brackets, so calc(...) stays one value
+                depth += (ch == "(") - (ch == ")")
+                if ch == " " and depth == 0:
+                    if cur: parts.append(cur)
+                    cur = ""
+                else: cur += ch
+            if cur: parts.append(cur)
+            if prop != "padding": parts = [val]
+            sides = parts[1:2] + parts[3:4] if prop == "padding" and len(parts) > 1 else parts
+            for v in sides:
+                if v.strip() not in ("0", "0px") and "--pill-strip" not in v:
+                    out.append(f"{path.relative_to(ROOT)}:{text.count(chr(10), 0, m.start(2)) + 1}: pill padding without the end strip (add + height / 2 * var(--pill-strip)): {m.group(1).strip()[-50:]}")
+                    break
+        if re.search(r"\b999+px|--radius-pill", r) and re.search(r"padding[^:]*:\s*[^;]*(var\(--sp|calc)", body):
+            out.append(f"{path.relative_to(ROOT)}:{text.count(chr(10), 0, m.start(2)) + 1}: pill with text uses a 999px radius; use height / 2: {m.group(1).strip()[-50:]}")
+    return out
+
 def main():
     found = []
+    for p in sorted(STY.glob("*.css")): found += scan_pills(p)
     for p in sorted(STY.glob("*.css")): found += scan_scroll_boxes(p)
     for p in sorted(STY.glob("*.css")): found += scan_cut_selectors(p)
     for p in sorted(STY.glob("*.css")):
