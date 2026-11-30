@@ -210,7 +210,7 @@
         S.$$("[data-unpick]", f).forEach(function (b) { b.onclick = function () { picked.splice(+b.dataset.unpick, 1); showPicked(); stale(); }; });
       };
       var find = function () {
-        var q = S.$("#anpq").value.trim(); if (q.length < 2) { S.toast("Type at least 2 letters.", true); return; }
+        var q = S.$("#anpq").value.trim(); if (q.length < 2) { S.fieldError(S.$("#anpq"), "Type at least 2 letters."); S.$("#anpq").focus(); return; }
         S.rpc("admin_people_search", { p_q: q }).then(function (rows) {
           var el = S.$("#anpres");
           el.innerHTML = rows.length ? rows.map(function (x, i) { return "<li><span>" + esc(x.name || "") + " <small>" + esc(x.email || "") + (x.mobile ? " · " + esc(x.mobile) : "") + (x.verified ? " · verified" : "") + "</small></span> <button type='button' class='btn small ghost' data-pick='" + i + "'>Add</button></li>"; }).join("") : "<li class='note'>Nobody found.</li>";
@@ -224,7 +224,7 @@
       f.body.oninput = function () { var l = ("Saaz: " + f.body.value + " Stop these in your Saaz account.").length; cnt.textContent = f.body.value.length + " characters · " + (l <= 160 ? 1 : Math.ceil(l / 153)) + " SMS part" + (l <= 160 ? "" : "s") + " each"; stale(); };
       [f.sms, f.link, f.promotion].forEach(function (x) { if (x) x.onchange = stale; });
       S.$("#anprev").onclick = function () {
-        var a = args(), b = S.$("#anprev"); if (a.p_body.trim().length < 10) { S.toast("Write the message first (10 characters or more).", true); return; }
+        var a = args(), b = S.$("#anprev"); if (a.p_body.trim().length < 10) { S.fieldError(f.body, "Write the message first (10 characters or more)."); f.body.focus(); return; }
         b.disabled = true;
         S.rpc("admin_announce_preview", Object.assign({ p_audience: a.p_audience, p_promotion: a.p_promotion, p_channels: a.p_channels, p_body: a.p_body }, a.p_filter ? { p_filter: a.p_filter } : {})).then(function (p) {
           b.disabled = false; seen = JSON.stringify(a); send.disabled = !p.people;

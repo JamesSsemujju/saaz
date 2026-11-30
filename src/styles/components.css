@@ -49,6 +49,14 @@ input[readonly]{background:var(--soft);color:var(--mut)}
 fieldset{border:0;padding:0;margin:0}
 legend{font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:700;margin-bottom:var(--sp-2)}
 .err{color:var(--bad);font-weight:600;min-height:var(--lh-md)}
+/* 29 Nov 2026: a field's own error, under it (app-core.js S.fieldError). The field's line turns red while it is wrong. */
+.field-err{margin:var(--sp-1) 0 0;color:var(--bad);font-size:var(--fs-sm);line-height:var(--lh-sm);font-weight:600;letter-spacing:0;text-transform:none}
+.dark .field-err,.hero .field-err,.phero .field-err{color:var(--bad-bg)}
+/* inside one cell of a row of fields (home search, filters): hangs just under the cell's line, so nothing in the row moves */
+label:has(> .field-err.in-cell){position:relative}
+.field-err.in-cell{position:absolute;left:0;right:0;top:100%}
+input[aria-invalid=true]:not([type=checkbox]):not([type=radio]):not([type=file]),select[aria-invalid=true],textarea[aria-invalid=true],
+input[aria-invalid=true]:not([type=checkbox]):not([type=radio]):not([type=file]):focus,select[aria-invalid=true]:focus,textarea[aria-invalid=true]:focus{border-color:var(--bad)}
 
 /* one-field form (VIN check, verify code): input and button side by side, one height */
 .check{display:flex;align-items:end;gap:var(--sp-5);max-width:var(--narrow)}  /* 30 Oct 2026: the field over a hairline and the arrow link, like the home search */

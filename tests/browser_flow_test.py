@@ -36,6 +36,9 @@ with sync_playwright() as pw:
         check(f"no sideways scroll: {label}", not r["sw"] and not r["bad"], r)
     def go(pg, h): pg.goto("about:blank"); pg.goto(APP + h); pg.wait_for_timeout(800)
     def toast(pg): pg.wait_for_selector(".toast.show", timeout=6000); t = pg.inner_text("#toast"); pg.wait_for_timeout(200); return t
+    # 29 Nov 2026: a refusal after pressing a button in a form shows above that button, a wrong field under the field; elsewhere a toast
+    SAID = ".toast.show, [data-ref=form-error]:not(:empty), [data-ref=field-error]"
+    def said(pg): pg.wait_for_selector(SAID, timeout=6000); return " ".join(pg.locator(SAID).all_inner_texts())
     def signup(pg, name, email, country="UG"):
         go(pg, "#/signup"); pg.fill("input[name=name]", name); pg.fill("input[name=email]", email)
         pg.fill("input[name=mobile]", "+256 700 111 222"); pg.fill("input[name=password]", "demo1234"); pg.click("form button"); pg.wait_for_timeout(1200)
@@ -143,8 +146,9 @@ with sync_playwright() as pw:
     gar.click("a:has-text('Open to start')"); gar.wait_for_timeout(1000)
     check("owner opens the inspection: start button, no sign-in again", gar.locator("#startins").count() == 1 and gar.locator("#lf").count() == 0, gar.inner_text("#view")[:300])
     sql("update reviews set status='cancelled' where doc_no=%s", (insp_id,))
-    gar.click("#startins"); gar.wait_for_timeout(1200)
-    check("an inspection cancelled after opening is refused at start", "cancelled" in gar.inner_text("#toast").lower() and "#/garage/review/" not in gar.url, gar.inner_text("#toast"))
+    gar.wait_for_selector("#toast:not(.show)", state="attached", timeout=8000)   # the last toast has gone, so the answer read is this one
+    gar.click("#startins"); t = said(gar)
+    check("an inspection cancelled after opening is refused at start", "cancelled" in t.lower() and "#/garage/review/" not in gar.url, t)
     sql("update reviews set status='requested' where doc_no=%s", (insp_id,))
     gar.reload(); gar.wait_for_timeout(1000); gar.click("#startins"); gar.wait_for_timeout(1500)
     check("the inspection keeps its ID when it starts", "Inspection ID" in gar.inner_text("#view") and insp_id in gar.inner_text(".lead"), gar.inner_text(".lead"))
@@ -180,7 +184,7 @@ with sync_playwright() as pw:
     adm.fill("#opf textarea", "Odometer photo is blurry, please confirm"); adm.click("#opf button[value=object]"); t = toast(adm)
     check("Saaz objects with a reason", "Objection recorded" in t, t)
     adm.wait_for_selector("#toast:not(.show)", state="attached", timeout=8000)
-    adm.click("button[value=approve]"); t = toast(adm); check("approval blocked while Saaz objects", "Saaz objected" in t, t)
+    adm.click("button[value=approve]"); t = said(adm); check("approval blocked while Saaz objects", "Saaz objected" in t, t)
     go(gar, "#/report/" + code); gar.wait_for_timeout(1000)
     check("garage sees the objection on the report", "Saaz objected" in gar.inner_text(".opinions"), gar.inner_text("#view")[-300:])
     gar.fill("#gr textarea", "Odometer read 84,500 km, clear photo sent by WhatsApp"); gar.click("#gr button"); t = toast(gar); check("garage replies to Saaz", "Reply sent" in t, t)
@@ -193,7 +197,7 @@ with sync_playwright() as pw:
     check("public check shows what Saaz said", "Saaz supports this report" in pub.inner_text("#out") and "Saaz objected" in pub.inner_text("#out"))
     # Admin acts for the seller: price change with a reason, and the seller sees it
     adm.reload(); adm.wait_for_timeout(1200)
-    adm.click("#afs form:has(input[name=price]) button"); t = toast(adm); check("acting needs a reason first", "reason first" in t, t)
+    adm.click("#afs form:has(input[name=price]) button"); t = said(adm); check("acting needs a reason first", "reason first" in t, t)
     adm.wait_for_selector("#toast:not(.show)", state="attached", timeout=8000)
     adm.fill("#afs textarea[name=reason]", "Seller phoned, asked us to raise the price")
     adm.fill("#afs input[name=price]", "96000000"); adm.click("#afs form:has(input[name=price]) button"); t = toast(adm)

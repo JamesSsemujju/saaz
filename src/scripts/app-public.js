@@ -371,7 +371,9 @@
   S.homePage = function (v) {
     v.className = "home";
     var asAdmin = S.inAdmin();
-    return (asAdmin ? S.rpc("admin_listings", { p_status: "" }) : S.browseData()).then(function (rows) {
+    // 29 Nov 2026: if the cars can't load, the photo, search and story still show (they need no data); only Latest cars says so, with Try again
+    var failed = null;
+    return (asAdmin ? S.rpc("admin_listings", { p_status: "" }) : S.browseData()).catch(function (e) { if (e === S.STALE) throw e; failed = e; return []; }).then(function (rows) {
       rows = rows || [];
       var mixed = rows.some(function (l) { return l.status === "live" || l.status === "reserved" ? inspState(l) !== "valid" : false; });   // open marketplace: some cars on sale aren't inspected
       // 29 Oct 2026 (approved design): the car first (Saaz's own photo), the promise in the title face, the search on the picture,
@@ -381,11 +383,11 @@
         "<section class='hero photo' data-ref='home-hero'><div class='hero-bg' aria-hidden='true'><img src='" + S.site + "assets/img/home-hero-640.webp' srcset='" + S.site + "assets/img/home-hero-640.webp 640w, " + S.site + "assets/img/home-hero-1280.webp 1280w' sizes='(min-width: 1024px) 100vw, 100vw' width='1280' height='960' alt=''></div><div class='wrap'><div>" +
         "<h1 class='display'>Inspected <i>before</i><br>you buy.</h1><p class='lede'>" + (mixed ? "Used cars in Uganda. Each car shows whether a Saaz certified garage has inspected it. Read the report, or ask for a Saaz inspection, then make an offer."
           : "Used cars in Uganda, checked by a certified garage inside Saaz before they are listed. Read the report, then make an offer.") + "</p>" +
-        "<form id='hs' class='homesearch' data-ref='home-search' role='search' aria-label='Search cars'>" + searchFields(rows, "", "", 0) + "<button class='btn go'>Search " + rows.length + " car" + (rows.length === 1 ? "" : "s") + "</button></form>" + quick(rows) + (asAdmin ? "" : guideInvite()) + "</div></div></section>" +
+        "<form id='hs' class='homesearch' data-ref='home-search' role='search' aria-label='Search cars'>" + searchFields(rows, "", "", 0) + "<button class='btn go'>" + (failed ? "Search cars" : "Search " + rows.length + " car" + (rows.length === 1 ? "" : "s")) + "</button></form>" + quick(rows) + (asAdmin ? "" : guideInvite()) + "</div></div></section>" +
         "<section class='band white' data-ref='latest-cars'><div class='wrap'><div class='sechead'><h2>" + (mixed ? "Latest cars" : "Latest inspected") + "</h2>" + (rows.length ? "<a class='btn text' href='#/browse'>See all " + rows.length + " car" + (rows.length === 1 ? "" : "s") + "</a>" : "") + "</div>" +
-        (rows.length ? "<div class='cars' data-rows='2'>" + rows.slice(0, 10).map(function (l) { return card(l, asAdmin ? S.adminCardOpts(l) : null); }).join("") + "</div>"
+        (failed ? S.loadFailed(failed, "Couldn't load the cars") : rows.length ? "<div class='cars' data-rows='2'>" + rows.slice(0, 10).map(function (l) { return card(l, asAdmin ? S.adminCardOpts(l) : null); }).join("") + "</div>"
           : "<div class='empty' data-ref='no-cars'><b>No cars listed yet</b><span>Cars appear here once they pass a Saaz inspection. <a class='btn text' href='#/sell'>Sell your car on Saaz</a></span></div>") +
-        "</div></section>" + (asAdmin ? "" : exploreHtml(rows)) +
+        "</div></section>" + (asAdmin || failed ? "" : exploreHtml(rows)) +
         "<section class='band white story' data-ref='trust-section'><div class='wrap'><figure class='story-pic'><img src='" + S.site + "assets/img/inspections-640.webp' srcset='" + S.site + "assets/img/inspections-640.webp 640w, " + S.site + "assets/img/inspections-1280.webp 1280w' sizes='(min-width: 1024px) 100vw, 100vw' width='1280' height='960' alt='An engine bay opened for a Saaz inspection'></figure><div>" +
           "<h2>" + (mixed ? "Every Saaz inspection opens the car <i>up</i>." : "Every car is opened up <i>before</i> it is listed.") + "</h2><ol class='steps one'>" +
           "<li><span class='n'>1</span><b>Inspected in person</b><span>A certified garage checks the car inside Saaz: 12 checks, the body panels and the odometer.</span></li>" +

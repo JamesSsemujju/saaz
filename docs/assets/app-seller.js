@@ -498,7 +498,7 @@
     if ((b = S.$("#submit"))) b.onclick = function () { var xs = extraScopes(); S.act(b, function () {
       return S.rpc("submit_listing", { p_listing: l.id }).then(function () { return xs.length ? S.rpc("request_inspections", { p_listing: l.id, p_scopes: xs }) : null; });
     }, "Submitted. Your inspection IDs are on this page; Saaz is putting a garage in play."); };
-    var adds = S.$("#addscope"); if (adds) adds.onsubmit = function (e) { e.preventDefault(); var xs = extraScopes(); if (!xs.length) { S.toast("Tick at least one.", true); return; }
+    var adds = S.$("#addscope"); if (adds) adds.onsubmit = function (e) { e.preventDefault(); var xs = extraScopes(); if (!xs.length) { S.formError(adds, "Tick at least one.", adds.querySelector("button")); return; }
       S.act(adds.querySelector("button"), function () { return S.rpc("request_inspections", { p_listing: l.id, p_scopes: xs }); }, "Requested. Each one has its own inspection ID."); };
     S.scopes().then(function (sc) {
       var box = S.$("#scopebox"); if (!box) return;

@@ -147,6 +147,13 @@
   S._rc = {};
   // A call that may have changed data: forget the short-lived reads and nudge the SMS sender. S.act also asks who-you-are again.
   S.changed = function () { S._rc = {}; S.kick(); };
+  // 29 Nov 2026: one way to say a page (or part of one) couldn't load, always with Try again. Re-running the page is a button,
+  // not a link to the same address: a link to the address you are on does nothing. Failed loads are not cached (S.cached), so it works.
+  S.loadFailed = function (e, title) {
+    return "<div class='empty' data-ref='load-failed' role='alert'><b>" + S.esc(title || "Couldn't load this page") + "</b><span>" + S.esc(typeof e === "string" ? e : S.friendly(e)) +
+      "</span><button type='button' class='btn' data-act='reload-page'>Try again</button></div>";
+  };
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-act=reload-page]")) S.render(); });
   S.cached = function (key, ttl, load) {
     var e = S._rc[key];
     if (e && Date.now() - e.at < ttl) return e.p;
@@ -203,11 +210,14 @@
   };
   S.busy = function (msg) { toastText(msg).className = "toast show busy"; };
   S.toastHide = function () { clearTimeout(S._t); var t = S.$("#toast"); if (t) t.className = "toast"; };
+  // Form errors (29 Nov 2026): S.fieldError, S.fieldOk, S.formError and the messages under fields are in app-forms.js.
   // Run an action from a button: disable it, show the database's answer, then re-render.
+  // A failure inside a form or a dialog is shown there, above the button; elsewhere it is a toast.
   S.act = function (btn, fn, ok) {
     if (btn) btn.disabled = true;
+    var box = btn && btn.closest && btn.closest("form, dialog");
     return Promise.resolve().then(fn).then(function (r) { S._rolesAt = 0; S.changed(); if (ok) S.toast(typeof ok === "function" ? ok(r) : ok); S.render(); return r; })
-      .catch(function (e) { S.toast(S.friendly(e), true); if (btn) btn.disabled = false; });
+      .catch(function (e) { if (box && box.isConnected && S.formError) S.formError(box, S.friendly(e), btn); else S.toast(S.friendly(e), true); if (btn) btn.disabled = false; });
   };
   // BA-0017 (rebuilt 7 Nov 2026): one On/Off switch beside a page heading. It shows the state; pressing it asks first:
   // what changes, and a reason for the history. attrs carries the switch's data-ref (written out in the caller, for build_refs.py).
@@ -291,7 +301,7 @@
       var it = items[+f.dataset.i];
       f.onsubmit = function (e) {
         e.preventDefault(); var b = f.querySelector("button"), why = box.querySelector("textarea[name=reason]").value.trim();
-        if (why.length < 10) { S.toast("Write the reason first (10 characters or more).", true); box.querySelector("textarea").focus(); return; }
+        if (why.length < 10) { var rt = box.querySelector("textarea[name=reason]"); S.fieldError(rt, "Write the reason first (10 characters or more)."); rt.focus(); return; }
         var run = function () { S.act(b, function () { return S.rpc("admin_act", { p_kind: it.kind, p_target: it.target, p_reason: why, p: it.p ? it.p(S.form(f)) : {} }); }, function (r) { return "Done: " + (r && r.done ? r.done : "saved") + ". They're told, with your reason."; }); };
         if (it.confirm) S.confirmBtn(b, run); else run();
       };
@@ -673,7 +683,7 @@
       }
       var view = S.$("#view");
       view._tok = tok;
-      if (loadErr instanceof Error) { view.innerHTML = "<div class='empty'><b>Couldn't load this page</b><span>" + S.esc(loadErr.message) + " <a href='" + S.esc(location.hash || "#/") + "'>Try again</a></span></div>"; setBusy(view, false); return; }
+      if (loadErr instanceof Error) { view.innerHTML = S.loadFailed(loadErr.message); setBusy(view, false); return; }
       // Back or Forward: show the last view of that entry at once, where it was, while the fresh page loads
       var back = ek.back && S._views[ek.key];
       if (back) { view.innerHTML = back.html; view.className = back.cls; setBusy(view, true); window.scrollTo({ top: S._spot[ek.key] || 0, behavior: "instant" }); }
@@ -703,7 +713,8 @@
       Promise.resolve(run).then(done, function (e) {
         if (e === S.STALE || tok !== S._tok) return;   // a newer page took over
         done();
-        var h = "<div class='empty'><b>Couldn't load this page</b><span>" + S.esc(S.friendly(e)) + "</span></div>";
+        view.className = cls;   // the page may have set its own full-width class (home) before it failed: keep the page margins
+        var h = S.loadFailed(e);
         if (/^\/admin\/reports/.test(path) && S.reportShell) S.reportShell(view, path.split("/")[3] || "", query, h); else inAdminShell(h);
       });
     });

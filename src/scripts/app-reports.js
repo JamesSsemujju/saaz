@@ -260,7 +260,7 @@
             // filters this report doesn't show are kept as they were, so they still apply when you go back to a report that has them
             KEEP.forEach(function (k) { if (o[k] !== undefined) { if (o[k]) np.set(k, o[k]); } else if (q.get(k)) np.set(k, q.get(k)); });
             if (o.range !== "custom") { np.delete("from"); np.delete("to"); }
-            else if (!o.from || !o.to || o.to < o.from) { S.toast("Choose a start and an end date, the end on or after the start.", true); return; }
+            else if (!o.from || !o.to || o.to < o.from) { var bd = bar.elements[!o.from ? "from" : "to"]; S.fieldError(bd, !o.from || !o.to ? "Choose a start and an end date." : "The end must be on or after the start."); bd.focus(); return; }
             if (!o.cmp) np.delete("cmp");
             ["group", "sort", "desc", "flag"].forEach(function (k) { if (q.get(k)) np.set(k, q.get(k)); });
             S.go("#/admin/reports/" + c.id + "?" + np.toString());

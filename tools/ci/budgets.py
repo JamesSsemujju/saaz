@@ -9,7 +9,7 @@ KB = 1024
 def gz(p): return len(gzip.compress(p.read_bytes(), 9))
 
 # What a visitor's phone downloads to see the cars at /app/ (gzip, as GitHub Pages sends it). Today about 96 KB.
-FIRST_VISIT = ["assets/config.js", "assets/supabase.js", "assets/app-core.js", "assets/app-public.js", "assets/saaz.css"]
+FIRST_VISIT = ["assets/config.js", "assets/supabase.js", "assets/app-core.js", "assets/app-public.js", "assets/app-forms.js", "assets/saaz.css"]
 BUDGET = {
     "first_visit_gz": 110 * KB,
     "script_gz": 25 * KB,          # any one Saaz script (today's largest: app-public 21.3 KB)

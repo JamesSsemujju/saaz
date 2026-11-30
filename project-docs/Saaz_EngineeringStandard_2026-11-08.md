@@ -79,6 +79,14 @@ CodeQL, first scan (9 Nov 2026): 10 findings on main, all fixed with a test each
 9. Fix every failure. A change is not done while anything is red.
 10. Say what could not be checked and why, with its risk.
 
+Test first (30 Nov 2026, from Matt Pocock's `tdd` skill, mattpocock/skills; James approved in a live chat):
+- Agree the test points first. Before writing a test, list the public places it will watch (a database function called as a role, the API over HTTP, the page at 390 and 1280), each with one line on what it catches and what it misses. For a Build Assistant task they go in the acknowledged note; James can object before work starts. Never test private helpers or internal steps.
+- Red first, for features as well as bugs. Every new test is seen failing on the old code (or before the change) and the report says so. A test that has never failed proves nothing.
+- One behaviour at a time: one test, the least code that passes it, run it, then the next behaviour. Not all the tests first, not all the code first. Tidying waits for the review step (thermo-nuclear review before the zip).
+- Expected values come from the spec or a worked example written as a literal (for example "UGX 128,000,000 (128 million)"), never recomputed the way the code computes them.
+- Use the words in `project-docs/Saaz_Glossary_2026-11-30.md` (the glossary) for test names and messages.
+Rule 6 above still holds: browser tests also check the data in the database. Matt Pocock's skill prefers checking through the app only; Saaz keeps both because the database is the source of truth for every rule.
+
 Bugs: every fix comes with a test that fails on the old code and passes on the new one, dated in a comment. Then search for the same mistake elsewhere and fix those too (examples on 8 Nov: `inspChip` didn't escape its class like `chip` did; `clean()` kept a blank filter; the SQL side already handled it).
 
 Security changes: include a test that proves the wrong person is refused (database or API level, never only the page).

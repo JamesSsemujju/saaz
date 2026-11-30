@@ -7,7 +7,7 @@
  "tests/browser_continuity_test.py": 25,
  "tests/browser_csp_test.py": 7,
  "tests/browser_custom_audience_test.py": 12,
- "tests/browser_flow_test.py": 91,
+ "tests/browser_flow_test.py": 90,
  "tests/browser_guide_test.py": 10,
  "tests/browser_links_test.py": 16,
  "tests/browser_navigation_test.py": 10,
