@@ -9,8 +9,8 @@
     "test:unit": "node --test \"*.test.mjs\""
   },
   "devDependencies": {
-    "jsdom": "26.1.0",
-    "@supabase/supabase-js": "2.50.0",
+    "jsdom": "31.0.1",
+    "@supabase/supabase-js": "2.119.2",
     "qrcodejs": "1.0.0"
   }
 }
