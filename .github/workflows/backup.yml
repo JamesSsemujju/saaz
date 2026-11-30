@@ -33,8 +33,8 @@ jobs:
           [ -n "$BACKUP_PASSPHRASE" ] || { echo "::error::Add the BACKUP_PASSPHRASE secret (see the top of backup.yml)."; exit 1; }
       - name: Folders
         run: echo "SAAZ_TEST=$RUNNER_TEMP/stk" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.13" }
       - name: Install Postgres 17 tools and the local stack
         run: |
@@ -44,7 +44,7 @@ jobs:
         run: bash tools/backup/dump.sh "$RUNNER_TEMP/backup"
       # Anyone who can see the repository can download workflow files. The backup is encrypted, so only the passphrase opens it.
       - name: Keep the backup (encrypted) for 30 days
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: saaz-db-${{ github.run_id }}
           path: ${{ runner.temp }}/backup

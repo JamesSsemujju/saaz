@@ -38,7 +38,7 @@ jobs:
       stamp: ${{ steps.check.outputs.stamp }}
       sha: ${{ steps.check.outputs.sha }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: { fetch-depth: 1 }
       - name: Which CI run
         id: run
@@ -53,7 +53,7 @@ jobs:
           if [ "$name" != "CI" ] || [ "$conclusion" != "success" ] || [ "$branch" != "main" ] || [ "$event" != "push" ]; then
             echo "::error::Run $RUN_ID is not a green CI run from a push to main. Only tested builds of main are published."; exit 1; fi
           echo "id=$RUN_ID" >> "$GITHUB_OUTPUT"; echo "sha=$sha" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: site
           path: site
@@ -65,8 +65,8 @@ jobs:
           python3 tools/ci/manifest.py verify site --commit "${{ steps.run.outputs.sha }}"
           stamp=$(python3 -c 'import json;print(json.load(open("site/build-manifest.json"))["stamp"])')
           echo "stamp=$stamp" >> "$GITHUB_OUTPUT"; echo "sha=${{ steps.run.outputs.sha }}" >> "$GITHUB_OUTPUT"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with: { path: site }
 
   publish:
@@ -77,7 +77,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   verify:
     name: Live check after publishing
@@ -85,7 +85,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Check the live site serves this build
         run: python3 tools/ci/live_check.py --expect-build "${{ needs.fetch.outputs.stamp }}" --wait 300
       - name: If this fails
